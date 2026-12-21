@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 520" preserveAspectRatio="none">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#e0f2f5"/><stop offset=".74" stop-color="#f4f8eb"/></linearGradient>
+<g id="sprig" fill="none" stroke="#619957" stroke-linecap="round" stroke-width="3"><path d="M0 0l-5-8M5-1l3-12M11 0l6-6"/></g>
+<g id="flower"><path d="M0 0q-3 12 1 23m0-4q4-10 12-9-3 8-12 9" stroke="#619957" stroke-width="2" fill="#84b66a"/><path fill="#fffdf6" d="M0-4C-8-16 9-16 5-5 17-11 17 5 6 3 14 14-1 16 0 6-9 16-17 3-6 1-18-5-5-13 0-4"/><circle r="4" fill="#ffc13f"/></g>
+<path id="cloud" fill="#fffef8" d="M0 35Q-6 9 25 15C40-17 81-14 89 13Q121 3 130 34Q83 40 0 35"/>
+</defs>
+<path fill="url(#sky)" d="M0 0h1500v520H0z"/>
+<use href="#cloud" x="40" y="68"/><use href="#cloud" x="1240" y="69"/><use href="#cloud" transform="translate(738 78) scale(.65)"/>
+<path fill="#e1f1b7" d="M0 340Q153 270 470 390T1040 355Q1300 255 1500 322V520H0Z"/>
+<path fill="#c6e3a8" d="M0 366Q240 482 690 387T1230 390Q1370 450 1500 358V520H0Z"/>
+<path fill="#aed889" d="M0 448Q190 380 510 480T1040 464Q1330 392 1500 465V520H0Z"/>
+<use href="#sprig" x="70" y="424"/><use href="#sprig" x="210" y="472"/><use href="#sprig" x="452" y="450"/><use href="#sprig" x="682" y="417"/><use href="#sprig" x="870" y="477"/><use href="#sprig" x="1200" y="413"/><use href="#sprig" x="1410" y="480"/>
+<use href="#flower" x="125" y="452"/><use href="#flower" x="575" y="438"/><use href="#flower" x="760" y="466"/><use href="#flower" x="1290" y="437"/><use href="#flower" x="1355" y="420"/>
+</svg>

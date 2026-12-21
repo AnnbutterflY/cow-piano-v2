@@ -52,3 +52,22 @@ nav{left:50%;bottom:8px;gap:26px}nav button{font-size:15px;height:38px;gap:6px}
 @media(max-width:365px){.big{padding:10px;font-size:15px}nav{gap:15px}.bar b svg,output{display:none}footer{font-size:12px}}
 
 
+/* 青草晴天 */
+body:not(.dark){--paper:#f4f8eb;--ink:#163935;--blue:#206044;--gold:#ffcb52;--dim:#3e5b49;--case:#bae09e;--dot:#56914120;--line:#163935;--white:#fffff8;background-color:#aed889}
+body:not(.dark) header{border-color:#16393533}
+body:not(.dark) .stage:before{content:"";position:absolute;inset:0 calc(50% - 50vw);background:radial-gradient(var(--dot) 1px,transparent 1.3px) 0 0/21px 21px,url(pasture.svg) center/100% 100%;pointer-events:none}
+body:not(.dark) .blue{background:#163935}
+body:not(.dark) input[type=range]{accent-color:#205840}
+body:not(.dark) .key.black{background:#203831;box-shadow:inset 0 -7px #10251e;border-color:#122e25}
+body:not(.dark) .key.black.on{background:var(--gold)}
+body:not(.dark) .link,body:not(.dark) footer{color:#234935}
+body:not(.dark) .art{color:#368157}
+body:not(.dark) .instrument{background:linear-gradient(#c6e3a8,#bae09e)}
+body:not(.dark) .key{color:#526054}
+body:not(.dark) .key:hover:not(.on,.target,.black){background:#f1f9e6}
+body{overflow-x:clip}
+@media(max-width:800px){
+body:not(.dark) .stage:before{background-size:21px 21px,900px 100%;background-position:center,51% center}
+body:not(.dark) .link{background:#f4f8ebed;padding:4px 11px;border-radius:20px}
+}
+

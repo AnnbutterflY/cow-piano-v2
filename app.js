@@ -207,3 +207,4 @@ function chat(){
  $('response').textContent=reply
  }
 }
+
