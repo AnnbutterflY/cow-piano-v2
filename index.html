@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>对牛弹琴 · 小牛音乐室</title><link rel="stylesheet" href="style.css">
+<header><div class="wrap">
+<button class="brand" onclick="home()"><svg width="55" height="51" viewBox="0 0 60 55"><g fill="#2d2724"><path d="M21 17Q8 12 13 2Q4 7 10 18M39 17Q52 12 47 2Q56 7 50 18" fill="#ffc94b"/><ellipse cx="12" cy="20" rx="12" ry="6" transform="rotate(-26 12 20)"/><ellipse cx="48" cy="20" rx="12" ry="6" transform="rotate(26 48 20)"/><path d="M15 18 Q30 6 45 18L41 42H19Z"/><ellipse cx="30" cy="41" rx="14" ry="9" fill="#ff9480"/><ellipse cx="25" cy="41" rx="1.6" ry="3"/><ellipse cx="35" cy="41" rx="1.6" ry="3"/></g><path d="M22 23q2 7 5 0m6 0q2 7 5 0" fill="none" stroke="#fff1cf" stroke-width="2"/></svg>对牛弹琴</button>
+<nav><button data-i="piano" onclick="home()" class="active">琴房</button><button data-i="list" onclick="songs()">我的曲单</button><button data-i="book" onclick="records()">听感记录</button></nav>
+<div class="tools"><button data-i="moon" id="theme" onclick="night()" aria-label="切换夜间模式"></button><button data-i="help" onclick="guide()" aria-label="使用帮助"></button></div>
+</div></header>
+<main class="wrap">
+<section class="stage">
+<div id="copy"></div>
+<div class="art">
+<svg viewBox="0 0 600 410" fill="none" preserveAspectRatio="none"><g stroke="currentColor" stroke-width="1.6" opacity=".48">
+<path id="staff" d="M-8 222C160 380 425 320 610 96"/><use href="#staff" y="13"/><use href="#staff" y="26"/><use href="#staff" y="39"/><use href="#staff" y="52"/></g>
+<g fill="currentColor"><path d="M69 93q22 3 26-24q-1 25 22 26q-24 2-26 28q0-25-22-30M461 312q18 1 21-21q0 22 19 24q-20 0-22 21q1-21-18-24"/><path d="M89 286l-7 38c-14-9-28 7-16 13q16 5 19-11l5-28q11 4 9 16q10-15-10-28" /></g>
+<g fill="#ffc335"><path d="M27 157q16 0 18-21q2 21 20 22q-19 1-21 21q0-19-17-22M506 81q24 1 29-30q-1 31 25 33q-25 1-30 31q1-30-24-34M528 265q16 1 19-19q0 20 17 22q-17 0-19 18q-1-19-17-21"/></g></svg>
+<img id="cow" src="0.png" alt="小黑脸奶牛"></div>
+</section>
+<section class="instrument">
+<div class="bar"><b data-i="piano" id="label">自由弹奏</b><span id="hint" aria-live="polite">点击琴键，或用电脑键盘弹奏</span>
+<div class="volume"><button data-i="sound" id="mute" aria-label="静音或恢复" onclick="muteSound()"></button><input type="range" min="0" max="100" value="22" id="vol" aria-label="音量"><output id="level">22%</output></div><button data-i="tune" onclick="settings()" aria-label="调音" id="tune">调音</button></div>
+<div id="keys"></div></section>
+<footer><span data-i="heart">从小音量开始，听到舒服就好。</span><button onclick="chat()" data-i="chat">和小牛聊聊</button></footer>
+</main>
+<dialog id="modal"><button class="close" onclick="modal.close()" aria-label="关闭">×</button><div id="content"></div></dialog>
+<script src="app.js"></script></html>
