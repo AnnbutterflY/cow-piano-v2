@@ -40,6 +40,28 @@ function volume(){
 }
 vol.oninput=volume
 function muteSound(){if(+vol.value){prev=vol.value;vol.value=0}else vol.value=prev;volume()}
+const cowNames=['弹琴','听歌','跳过星星','月亮摇篮','收到','好耶','抱抱','没电了','我在听','晚安']
+let reactionTimer,requestId=0
+function currentCow(){
+ if(phase==='done')return 5
+ if(phase==='wait'||phase==='input')return 8
+ if(phase==='demo'||phase==='reply')return 0
+ if(mode==='pause')return dark?9:7
+ return dark?3:mode==='listen'?1:0
+}
+function showCow(id=currentCow(),duration=0){
+ clearTimeout(reactionTimer)
+ const serial=++requestId, img=new Image()
+ img.onload=()=>{
+  if(serial!==requestId)return
+  const cow=$('cow')
+  cow.src=img.src
+  cow.alt='小牛 · '+cowNames[id]
+  $('pet').ariaLabel=cow.alt+'，摸摸小牛'
+  if(duration)reactionTimer=setTimeout(()=>showCow(),duration)
+ }
+ img.src=id+'.png'
+}
 let speechTimeout,petCount=0
 const calm=matchMedia('(prefers-reduced-motion: reduce)')
 function say(words,ms=2300){
@@ -57,10 +79,11 @@ function react(symbol='♪',strong=false){
 }
 $('pet').onclick=()=>{
  react('♥',true)
+ showCow([6,2,5,4,8,7,9][petCount++%7],2600)
  if(phase==='wait'){say('试试亮起来的 '+letters[pitches.indexOf(sequence[pos])]+' 键吧！');return}
  if(phase==='demo'||phase==='reply'){say('听我弹一句～');return}
  if(phase==='input'){say('你先弹，我来学！');return}
- say(['哞～我在听！','给你一个抱抱 ♡','再摸摸我的小角吧！'][petCount++%3])
+ say('')
 }
 function note(n,pad=false){
  audio()
@@ -77,10 +100,10 @@ function stop(){say('');clearTimeout(timer);end=0;phase='';echo=[];clearKeys();f
 function paint(){
  document.body.classList.toggle('dark',dark);document.body.classList.toggle('playing',!!mode)
  $('theme').innerHTML=icon(dark?'sun':'moon')
- $('cow').src=(dark?3:mode==='listen'?1:mode==='echo'?8:0)+'.png'
+ showCow()
  $('label').innerHTML=icon('piano')+({listen:'正在陪听',pause:'已暂停',duet:'轮流合奏',echo:'小牛跟弹'}[mode]||'自由弹奏')
 }
-function night(){dark=!dark;save('night',dark);paint()}
+function night(){dark=!dark;save('night',dark);paint();if(dark&&!mode)showCow(9,2200)}
 function home(){
  stop();mode='';paint()
  copy.innerHTML=`<h1>今天想<mark>怎么听</mark>？</h1><p class="lead">听小牛弹一首曲子，或者一起弹几句。</p>
@@ -99,7 +122,7 @@ function listen(resume=false){
  tick()
 }
 function tick(){
- if(end&&Date.now()>=end){home();return}
+ if(end&&Date.now()>=end){home();showCow(9,3500);return}
  volume();hint.textContent=end?'剩余 '+Math.ceil((end-Date.now())/60000)+' 分钟 · 结束时渐弱':'点击琴键，加入旋律'
  const seq=tunes[song][round%2+1]||tunes[song][1],q=seq[pos]
  if(q!==' '){note(pitches[+q]);if(prefs.bed&&pos%4===0)note(pitches[+q]-12,true)}
@@ -117,7 +140,7 @@ function duet(next=false){
  sequence=(line+line).slice(idx,idx+3).split('').map(i=>pitches[i]);pos=0
  ui('和牛合奏','《'+tunes[song][0]+'》 · 小牛先弹，你来接。',btn('小牛代弹','assist()')+btn('让小牛跟我','imitate()','yellow'),'<button class="link" onclick="listen()">只听这首</button>')
  hint.textContent='先听小牛弹一句'
- run(sequence,()=>{phase='wait';target();say('轮到你啦，我等你～')})
+ run(sequence,()=>{phase='wait';showCow();target();say('轮到你啦，我等你～')})
 }
 function run(arr,done,i=0){
  if(i===arr.length){done();return}
@@ -127,28 +150,28 @@ function target(){
  clearKeys();$('k'+sequence[pos]).classList.add('target')
  hint.textContent='轮到你啦，按亮起的 '+letters[pitches.indexOf(sequence[pos])]+' 键'
 }
-function assist(){stop();phase='demo';hint.textContent='这一句交给小牛';run(sequence.slice(pos),finish)}
+function assist(){stop();phase='demo';showCow();hint.textContent='这一句交给小牛';run(sequence.slice(pos),finish)}
 function finish(){
  phase='done';clearKeys()
  ui('弹完一句啦','想再弹一句，还是听小牛继续？',btn('再来一句','duet(true)')+btn('只听琴声','listen()','yellow'),'<button class="link" onclick="imitate()">让小牛跟我</button>')
- $('cow').src='5.png';say('好耶，合奏成功！');react('★',true);hint.textContent='想停在这里也可以'
+ say('');react('★',true);hint.textContent='想停在这里也可以'
 }
 function imitate(){
  stop();audio();mode='echo';phase='input';hint.textContent='任意弹一到三个音'
  ui('你弹我学','弹一到三个音，停一下，小牛就会回应。',btn('轮流合奏','duet()')+btn('只听琴声','listen()','yellow'), '')
 }
 function reply(i=0){
- if(i===0)say('我也来弹一遍！',1200);phase='reply';hint.textContent='小牛在跟你弹'
+ if(i===0){showCow(0);say('我也来弹一遍！',1200)}phase='reply';hint.textContent='小牛在跟你弹'
  note(echo[i].n)
  if(i+1<echo.length)timer=setTimeout(()=>reply(i+1),echo[i+1].dt)
- else{echo=[];timer=setTimeout(()=>{phase='input';hint.textContent='我听到了，再来一句？'},450)}
+ else{echo=[];timer=setTimeout(()=>{phase='input';showCow(4,1400);hint.textContent='我听到了，再来一句？'},450)}
 }
 function press(n){
  note(n)
- if(!mode||mode==='pause')say(['哞～','我听到啦！','再来一颗音符？','真好听～'][pitches.indexOf(n)<0?0:pitches.indexOf(n)%4],1300)
+ if(!mode||mode==='pause')showCow(4,1400)
  if(phase==='wait'){
- if(n!==sequence[pos]){say('没关系，再试一次吧！');hint.textContent='慢慢来，再试试亮起的键';return}
- if(++pos===sequence.length)finish();else{target();say('对啦，继续！',950)}
+ if(n!==sequence[pos]){showCow(6,1800);say('没关系，再试一次吧！');hint.textContent='慢慢来，再试试亮起的键';return}
+ if(++pos===sequence.length)finish();else{target();showCow(4,900);say('')}
  }else if(phase==='input'){
  clearTimeout(timer);let now=performance.now();echo.push({n,dt:now-last});last=now
  if(echo.length===3)phase='reply'
