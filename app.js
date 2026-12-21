@@ -40,6 +40,28 @@ function volume(){
 }
 vol.oninput=volume
 function muteSound(){if(+vol.value){prev=vol.value;vol.value=0}else vol.value=prev;volume()}
+let speechTimeout,petCount=0
+const calm=matchMedia('(prefers-reduced-motion: reduce)')
+function say(words,ms=2300){
+ clearTimeout(speechTimeout)
+ $('speech').textContent=words
+ if(words&&ms)speechTimeout=setTimeout(()=>say(''),ms)
+}
+function react(symbol='♪',strong=false){
+ const spark=$('spark'),cow=$('cow')
+ spark.textContent=symbol
+ if(calm.matches)return
+ for(const el of [cow,spark])for(const a of el.getAnimations())a.cancel()
+ cow.animate([{transform:'rotate(-4deg)'},{transform:strong?'translateY(-12px) rotate(2deg)':'translateY(-4px) rotate(-1deg)',offset:.42},{transform:'rotate(-4deg)'}],{duration:strong?490:330,easing:'ease-in-out'})
+ spark.animate([{opacity:0,transform:'translateY(8px) scale(.6)'},{opacity:1,offset:.25},{opacity:0,transform:'translateY(-38px) rotate(15deg)'}],{duration:strong?900:550})
+}
+$('pet').onclick=()=>{
+ react('♥',true)
+ if(phase==='wait'){say('试试亮起来的 '+letters[pitches.indexOf(sequence[pos])]+' 键吧！');return}
+ if(phase==='demo'||phase==='reply'){say('听我弹一句～');return}
+ if(phase==='input'){say('你先弹，我来学！');return}
+ say(['哞～我在听！','给你一个抱抱 ♡','再摸摸我的小角吧！'][petCount++%3])
+}
 function note(n,pad=false){
  audio()
  const t=ctx.currentTime,f=261.626*Math.pow(2,(n-(prefs.lower?12:0))/12)
@@ -48,10 +70,10 @@ function note(n,pad=false){
  o.frequency.value=f*h;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+(pad?.65:prefs.soft?.045:.008));g.gain.exponentialRampToValueAtTime(.00001,t+dur/Math.sqrt(h))
  o.connect(g).connect(bus);o.start();o.stop(t+dur);voices.add(o);o.onended=()=>voices.delete(o)
  }
- if(!pad){const el=$('k'+n);clearTimeout(el.off);el.classList.add('on');el.off=setTimeout(()=>el.classList.remove('on'),340)}
+ if(!pad){react();const el=$('k'+n);clearTimeout(el.off);el.classList.add('on');el.off=setTimeout(()=>el.classList.remove('on'),340)}
 }
 function clearKeys(){document.querySelectorAll('.key').forEach(k=>k.classList.remove('on','target'))}
-function stop(){clearTimeout(timer);end=0;phase='';echo=[];clearKeys();for(const o of voices)o.stop();voices.clear();volume()}
+function stop(){say('');clearTimeout(timer);end=0;phase='';echo=[];clearKeys();for(const o of voices)o.stop();voices.clear();volume()}
 function paint(){
  document.body.classList.toggle('dark',dark);document.body.classList.toggle('playing',!!mode)
  $('theme').innerHTML=icon(dark?'sun':'moon')
@@ -95,7 +117,7 @@ function duet(next=false){
  sequence=(line+line).slice(idx,idx+3).split('').map(i=>pitches[i]);pos=0
  ui('和牛合奏','《'+tunes[song][0]+'》 · 小牛先弹，你来接。',btn('小牛代弹','assist()')+btn('让小牛跟我','imitate()','yellow'),'<button class="link" onclick="listen()">只听这首</button>')
  hint.textContent='先听小牛弹一句'
- run(sequence,()=>{phase='wait';target()})
+ run(sequence,()=>{phase='wait';target();say('轮到你啦，我等你～')})
 }
 function run(arr,done,i=0){
  if(i===arr.length){done();return}
@@ -109,23 +131,24 @@ function assist(){stop();phase='demo';hint.textContent='这一句交给小牛';r
 function finish(){
  phase='done';clearKeys()
  ui('弹完一句啦','想再弹一句，还是听小牛继续？',btn('再来一句','duet(true)')+btn('只听琴声','listen()','yellow'),'<button class="link" onclick="imitate()">让小牛跟我</button>')
- $('cow').src='5.png';hint.textContent='想停在这里也可以'
+ $('cow').src='5.png';say('好耶，合奏成功！');react('★',true);hint.textContent='想停在这里也可以'
 }
 function imitate(){
  stop();audio();mode='echo';phase='input';hint.textContent='任意弹一到三个音'
  ui('你弹我学','弹一到三个音，停一下，小牛就会回应。',btn('轮流合奏','duet()')+btn('只听琴声','listen()','yellow'), '')
 }
 function reply(i=0){
- phase='reply';hint.textContent='小牛在跟你弹'
+ if(i===0)say('我也来弹一遍！',1200);phase='reply';hint.textContent='小牛在跟你弹'
  note(echo[i].n)
  if(i+1<echo.length)timer=setTimeout(()=>reply(i+1),echo[i+1].dt)
  else{echo=[];timer=setTimeout(()=>{phase='input';hint.textContent='我听到了，再来一句？'},450)}
 }
 function press(n){
  note(n)
+ if(!mode||mode==='pause')say(['哞～','我听到啦！','再来一颗音符？','真好听～'][pitches.indexOf(n)<0?0:pitches.indexOf(n)%4],1300)
  if(phase==='wait'){
- if(n!==sequence[pos]){hint.textContent='慢慢来，再试试亮起的键';return}
- if(++pos===sequence.length)finish();else target()
+ if(n!==sequence[pos]){say('没关系，再试一次吧！');hint.textContent='慢慢来，再试试亮起的键';return}
+ if(++pos===sequence.length)finish();else{target();say('对啦，继续！',950)}
  }else if(phase==='input'){
  clearTimeout(timer);let now=performance.now();echo.push({n,dt:now-last});last=now
  if(echo.length===3)phase='reply'
@@ -188,7 +211,7 @@ function records(confirm=false){
 }
 const advice='<small>若耳鸣同时伴随突然听力下降，请立即去耳鼻喉科或急诊，争取在 24 小时内接受评估。<a href="https://www.nice.org.uk/guidance/ng155/chapter/Recommendations#referral" target="_blank" rel="noopener">NICE 指南 1.2.3</a></small>'
 function guide(){
- show('怎么玩？','<p>听小牛弹一曲，或用键盘 A 到分号演奏白键。鼠标和触屏可以弹所有琴键。</p><p>合奏时跟着亮键弹，没有时间限制。选「让小牛跟我」，小牛会照着你的节奏回应。</p><p>点「琴房」或按 Esc 停声并返回。切到后台会停止播放。曲目、调音偏好和可选记录保存在本机。</p><p>本网站提供音乐陪伴，不能诊断或治疗耳鸣。</p>'+advice)
+ show('怎么玩？','<p>点一下小牛，它会回应你。听小牛弹一曲，或用键盘 A 到分号演奏白键。鼠标和触屏可以弹所有琴键。</p><p>合奏时跟着亮键弹，没有时间限制。选「让小牛跟我」，小牛会照着你的节奏回应。</p><p>点「琴房」或按 Esc 停声并返回。切到后台会停止播放。曲目、调音偏好和可选记录保存在本机。</p><p>本网站提供音乐陪伴，不能诊断或治疗耳鸣。</p>'+advice)
 }
 function chat(){
  show('和小牛聊聊','<img id="face" src="8.png" alt="小牛"><p id="response" aria-live="polite">我能听懂一些简单指令，比如「轻一点」「暂停」或「换首歌」。</p><form class="row" id="ask"><input type="text" id="msg" aria-label="告诉小牛" placeholder="说给小牛听…" required maxlength="150"><button class="pill blue">发送</button></form><small>本机关键词回复，不保存聊天内容。</small>'+advice)

@@ -71,3 +71,12 @@ body:not(.dark) .stage:before{background-size:21px 21px,900px 100%;background-po
 body:not(.dark) .link{background:#f4f8ebed;padding:4px 11px;border-radius:20px}
 }
 
+.art #pet{pointer-events:auto;width:79%;height:91%;cursor:pointer;transform:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;border-radius:40%}
+.art #cow{width:100%;height:99%;transform-origin:50% 85%;user-select:none}
+#speech,#spark{width:auto;height:auto;pointer-events:none}
+#speech{bottom:0;left:50%;transform:translateX(-50%);background:var(--white);border:2px solid var(--ink);border-radius:24px;padding:6px 17px;color:var(--ink);box-shadow:0 3px var(--line);white-space:nowrap;font-weight:700;font-size:16px}
+#speech:empty{display:none}
+#spark{opacity:0;left:22%;top:24%;font: bold 32px system-ui;color:var(--blue);text-shadow:0 1px var(--paper)}
+#pet:hover #cow{filter:drop-shadow(0 3px 0 #ffffff88)}
+@media(max-width:800px){#speech{font-size:14px;padding:4px 12px;bottom:1px}.art #pet{width:66%}}
+@media(prefers-reduced-motion:reduce){#pet:active{opacity:.8}}
