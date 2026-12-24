@@ -20,15 +20,15 @@ const $=s=>document.getElementById(s), modal=$('modal'),hint=$('hint'),vol={valu
 const tunes=[
 ['月夜牧场','0245 42  1354 21  0247 54  3210    ','0235 47  1356 54  0425 42  3100    '],
 ['小星星','0044554 3322110 4433221 4433221 0044554 3322110 '],
-['欢乐颂','223443210012211 223443210012100 '],
+['欢乐颂'],
 ['两只老虎','01200120234 234 454320454320040 040 '],
 ['云朵散步','420 124 532 235 674 542 310 0   ','457 542 532 123 457 542 310 0   '],
 ['晚风来信','754 245 643 134 532 024 321 0   ','754 257 643 135 532 054 321 0   ']]
 let saved=true
 function read(k,f){try{return JSON.parse(localStorage.getItem('moo-'+k))??f}catch{return f}}
 function save(k,v){try{localStorage.setItem('moo-'+k,JSON.stringify(v))}catch{saved=false}}
-let song=read('song',0),prefs=read('prefs',{soft:true,bed:false,speed:1,time:0,lower:false}),log=read('log',[]),dark=read('night',false)
-let mode='',pos=0,round=0,timer,end=0,ctx,bus,voices=new Set()
+let song=read('song',1),prefs=read('prefs',{soft:true,bed:false,speed:1,time:0,lower:false}),log=read('log',[]),dark=read('night',false)
+let mode='',pos=0,timer,end=0,ctx,bus,voices=new Set()
 function audio(){
  if(!ctx){ctx=new AudioContext();bus=ctx.createGain();bus.connect(ctx.destination);volume()}
  if(ctx.state==='suspended')ctx.resume()
@@ -54,7 +54,8 @@ function showCow(id=currentCow(),duration=0){
   $('pet').ariaLabel=cow.alt+'，摸摸小牛'
   if(duration)reactionTimer=setTimeout(()=>showCow(),duration)
  }
- img.src=id+'.png'
+ img.onerror=()=>{if(serial===requestId){img.onerror=null;img.src=id+'.png'}}
+ img.src=id+'.webp'
 }
 let speechTimeout,petCount=0
 const calm=matchMedia('(prefers-reduced-motion: reduce)')
@@ -76,7 +77,7 @@ $('pet').onclick=()=>{
  showCow([6,2,5,4,8,7,9][petCount++%7],2600)
  say('')
 }
-function note(n,pad=false,melody=false){
+function note(n,pad=false,melody=false,flash=390){
  audio()
  const t=ctx.currentTime,f=261.626*Math.pow(2,(n-(prefs.lower?12:0))/12)
  for(const [h,a] of pad?[[1,.056],[1.5,.032]]:[[1,.31],[2,.103],[3,.046],[4,.018],[5,.009]]){
@@ -89,7 +90,7 @@ function note(n,pad=false,melody=false){
   const key=$('k'+n), state=melody?'melody':'on'
   clearTimeout(key[state+'Timer'])
   key.classList.add(state)
-  key[state+'Timer']=setTimeout(()=>key.classList.remove(state),state==='melody'?390/prefs.speed:280)
+  key[state+'Timer']=setTimeout(()=>key.classList.remove(state),state==='melody'?flash/prefs.speed:280)
  }
 }
 function clearKeys(){document.querySelectorAll('.key').forEach(k=>k.classList.remove('on','melody'))}
@@ -108,17 +109,36 @@ function home(){
 }
 function togglePlay(){mode==='listen'?pause():listen(mode==='pause')}
 function listen(resume=false){
- stop();audio();mode='listen';if(!resume)pos=round=0
+ stop();audio();mode='listen';if(!resume)pos=0
  if(prefs.time)end=Date.now()+prefs.time*60000
  paint();tick()
 }
+// Beethoven, Symphony No. 9, Op. 125, IV (1824), HYMN TO JOY.
+const joy=[
+ '6 6 7 8 ','8 7 6 5 ','4 4 5 6 ','6  55   ',
+ '6 6 7 8 ','8 7 6 5 ','4 4 5 6 ','5  44   ',
+ '5 5 6 4 ','5 676 4 ','5 676 5 ','4 5 1   ',
+ '6 6 7 8 ','8 7 6 5 ','4 4 5 6 ','5  44   '
+].join('')
+const scores=tunes.map(([name,...parts])=>{
+ if(name==='欢乐颂')return joy
+ const line=parts.join('')
+ if(name!=='两只老虎')return line
+ return [...line].map((v,i)=>v+((i>=16&&i<20)||(i>=22&&i<26)?'':' ')).join('')
+})
 function tick(){
  if(end&&Date.now()>=end){home();showCow(9,3500);return}
  volume();hint.textContent=end?'剩余 '+Math.ceil((end-Date.now())/60000)+' 分钟 · 结束时渐弱':''
- const seq=tunes[song][round%2+1]||tunes[song][1],q=seq[pos]
- if(q!==' '){note(pitches[+q],false,true);if(prefs.bed&&pos%4===0)note(pitches[+q]-12,true)}
- if(++pos>=seq.length){pos=0;round++}
- timer=setTimeout(tick,480/prefs.speed)
+ const seq=scores[song]
+ if(pos>=seq.length){
+  if(!end){mode='';pos=0;paint();showCow(5,1800);return}
+  pos=0
+ }
+ const step=seq===joy?260:tunes[song][0]==='两只老虎'?240:480
+ const q=seq[pos]
+ if(q!==' '){note(pitches[+q],false,true,seq[pos+1]===' '?390:step*.82);if(prefs.bed&&pos%(step<480?8:4)===0)note(pitches[+q]-12,true)}
+ pos++
+ timer=setTimeout(tick,step/prefs.speed)
 }
 function pause(){stop();mode='pause';paint()}
 function press(n){note(n);if(mode!=='listen')showCow(4,1400)}
@@ -153,7 +173,7 @@ function select(label,k,items,value){
  return '<label>'+label+'<select id="'+k+'">'+items.map(([v,s])=>'<option value="'+v+'" '+(v==value?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'
 }
 function settings(){
- show('调音与定时','<label>音量<input type="range" id="gain" min="0" max="100" value="'+vol.value+'" oninput="this.nextElementSibling.value=this.value+&quot;%&quot;"><output>'+vol.value+'%</output></label>'+select('琴键触感','soft',[[1,'柔一点'],[0,'清脆']],+prefs.soft)+select('伴奏','bed',[[0,'只听旋律'],[1,'轻柔长音']],+prefs.bed)+select('音调','lower',[[0,'原调'],[1,'低八度']],+prefs.lower)+select('速度','speed',[[.75,'慢一点'],[1,'原速'],[1.2,'快一点']],prefs.speed)+select('陪听定时','time',[[0,'不限时'],[1,'1 分钟'],[5,'5 分钟'],[15,'15 分钟'],[30,'30 分钟']],prefs.time)+'<small>定时从应用设置或继续播放时重新开始，最后 8 秒渐弱。切到后台将停声。</small><button class="pill blue" onclick="applyPrefs()">应用设置</button>')
+ show('调音与定时','<label>音量<input type="range" id="gain" min="0" max="100" value="'+vol.value+'" oninput="this.nextElementSibling.value=this.value+&quot;%&quot;"><output>'+vol.value+'%</output></label>'+select('琴键触感','soft',[[1,'柔一点'],[0,'清脆']],+prefs.soft)+select('伴奏','bed',[[0,'只听旋律'],[1,'轻柔长音']],+prefs.bed)+select('音调','lower',[[0,'原调'],[1,'低八度']],+prefs.lower)+select('速度','speed',[[.75,'慢一点'],[1,'原速'],[1.2,'快一点']],prefs.speed)+select('陪听定时','time',[[0,'播放一遍'],[1,'1 分钟'],[5,'5 分钟'],[15,'15 分钟'],[30,'30 分钟']],prefs.time)+'<small>定时播放会整首循环，应用设置或继续播放时重新计时，最后 8 秒渐弱。切到后台将停声。</small><button class="pill blue" onclick="applyPrefs()">应用设置</button>')
 }
 function applyPrefs(){
  vol.value=+$('gain').value;volume()
@@ -168,13 +188,13 @@ function record(){
 function feedback(){
  if(mode==='listen')pause()
  vol.value=Math.min(+vol.value,12);volume()
- show('先歇一会儿','<img src="6.png" alt="抱抱"><p>琴声已停。愿意记下刚才的感受吗？</p><div class="row">'+['太响','太尖','太重复','今天不想听'].map(v=>`<button class="pill" onclick="addLog('《'+tunes[song][0]+'》 · ${v}')">${v}</button>`).join('')+'</div>')
+ show('先歇一会儿','<img src="6.webp" alt="抱抱"><p>琴声已停。愿意记下刚才的感受吗？</p><div class="row">'+['太响','太尖','太重复','今天不想听'].map(v=>`<button class="pill" onclick="addLog('《'+tunes[song][0]+'》 · ${v}')">${v}</button>`).join('')+'</div>')
 }
 function addLog(v){
  log.unshift(new Date().toLocaleString('zh-CN')+' | '+v);save('log',log);records()
 }
 function records(confirm=false){
- show('听感记录','<div class="row"><button class="pill blue" onclick="record()">记录耳鸣感受</button>'+(log.length?`<button class="pill" onclick="${confirm?"log=[];save('log',log);records()":"records(true)"}">${confirm?'确认清空':'清空记录'}</button>`:'')+'</div><p>'+(saved?'只保存在当前浏览器，清除浏览器数据后会丢失。':'当前浏览器无法保存，仅本次有效。')+'</p>'+(log.length?'':'<img src="8.png" alt="我在听"><p>还没有记录。想写的时候再来吧。</p>')+(log[0]?.includes('非常困扰')?'<p>如果耳鸣持续影响生活，建议安排耳鼻喉科或听力评估。</p>':'')+'<div id="logs"></div>')
+ show('听感记录','<div class="row"><button class="pill blue" onclick="record()">记录耳鸣感受</button>'+(log.length?`<button class="pill" onclick="${confirm?"log=[];save('log',log);records()":"records(true)"}">${confirm?'确认清空':'清空记录'}</button>`:'')+'</div><p>'+(saved?'只保存在当前浏览器，清除浏览器数据后会丢失。':'当前浏览器无法保存，仅本次有效。')+'</p>'+(log.length?'':'<img src="8.webp" alt="我在听"><p>还没有记录。想写的时候再来吧。</p>')+(log[0]?.includes('非常困扰')?'<p>如果耳鸣持续影响生活，建议安排耳鼻喉科或听力评估。</p>':'')+'<div id="logs"></div>')
  log.forEach(s=>{const p=document.createElement('div');p.className='item';p.textContent=s.replace(' | ','　');$('logs').append(p)})
 }
 const advice='<small>若耳鸣同时伴随突然听力下降，请立即去耳鼻喉科或急诊，争取在 24 小时内接受评估。<a href="https://www.nice.org.uk/guidance/ng155/chapter/Recommendations#referral" target="_blank" rel="noopener">NICE 指南 1.2.3</a></small>'
@@ -182,7 +202,7 @@ function guide(){
  show('怎么玩？','<p>点一下小牛，它会回应你。听小牛弹一曲，或用键盘 A 到分号演奏白键。鼠标和触屏可以弹所有琴键。</p><p>点圆形按钮播放或暂停。跟着粉色琴键弹，也可以自由弹奏。</p><p>点「琴房」或按 Esc 停声并返回。切到后台会停止播放。曲目、调音偏好和可选记录保存在本机。</p><p>本网站提供音乐陪伴，不能诊断或治疗耳鸣。</p>'+advice)
 }
 function chat(){
- show('和小牛聊聊','<img id="face" src="8.png" alt="小牛"><p id="response" aria-live="polite">我能听懂一些简单指令，比如「轻一点」「暂停」或「换首歌」。</p><form class="row" id="ask"><input type="text" id="msg" aria-label="告诉小牛" placeholder="说给小牛听…" required maxlength="150"><button class="pill blue">发送</button></form><small>本机关键词回复，不保存聊天内容。</small>'+advice)
+ show('和小牛聊聊','<img id="face" src="8.webp" alt="小牛"><p id="response" aria-live="polite">我能听懂一些简单指令，比如「轻一点」「暂停」或「换首歌」。</p><form class="row" id="ask"><input type="text" id="msg" aria-label="告诉小牛" placeholder="说给小牛听…" required maxlength="150"><button class="pill blue">发送</button></form><small>本机关键词回复，不保存聊天内容。</small>'+advice)
  $('ask').onsubmit=e=>{
  e.preventDefault();let t=$('msg').value.replace(/\s/g,''),reply
  $('msg').value=''
