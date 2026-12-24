@@ -174,3 +174,5 @@ mark{color:#494b9e}
 @media(max-width:800px){header .wrap{height:116px}.brand small{font-size:12px;letter-spacing:.22em}.brand{font-size:21px}.tools{padding-top:3px}#tune{font-size:13px}.waves{left:-6%;top:20%}}
 
 .item span{text-align:left}.item span small{margin:1px 0;font-size:12px;font-weight:400}.item{padding:10px 0}#label{white-space:nowrap}
+
+#mine,#label{min-width:0;max-width:56%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;justify-content:flex-start}#label svg{flex:none}#midError:empty{display:none}#mix{max-width:50%}
