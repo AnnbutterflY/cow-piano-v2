@@ -87,7 +87,7 @@ function note(n,pad=false,melody=false,flash=390,back=0){
  }
  if(!pad&&!back){
   react()
-  const key=$('k'+(n>16?n-12:n)), state=melody?'melody':'on'
+  const key=$('k'+(n<0||n>16?((n%12)+12)%12:n)), state=melody?'melody':'on'
   clearTimeout(key[state+'Timer'])
   key.classList.add(state)
   key[state+'Timer']=setTimeout(()=>key.classList.remove(state),state==='melody'?flash/prefs.speed:280)
@@ -101,7 +101,7 @@ function paint(){
  hint.textContent=''
  $('theme').innerHTML=icon(dark?'sun':'moon')
  showCow()
- $('label').innerHTML=icon('piano')+(mode?tunes[song][0]:'自由弹奏')
+ $('label').innerHTML=icon('piano')+(mode?tunes[song][0]:'')
 }
 function night(){dark=!dark;save('night',dark);paint();if(dark&&!mode)showCow(9,2200)}
 function home(){
@@ -146,21 +146,96 @@ const bridge='50 - - - 50 - 49 -|50 - 50 - 49 - 50 -|50 - 52 54 59 - 57 -|57 - 5
 const joy={ms:245,lead:bars(A,'66 - - 64 64 - - -',A,'64 - - 62 62 - - -',B,B),
  left:bars(bass,'52 - - 45 45 - - -',bass,'45 - - 50 50 - - -',bridge,bridge)}
 for(const lane of [joy.lead,joy.left])for(const chord of lane)if(chord.length)chord[0]+=5
-const duos=[null,star,joy,tiger]
+// J.S. Bach, Das Wohltemperierte Clavier I (1722), BWV 846, Praeludium, mm.1–35.
+// Public domain transcription: Mutopia, wtk1-prelude1, Tobias Erbsland.
+const prelude={ms:177,lead:[],left:[],flow:true}
+function attack(n){return n==null?[]:[n]}
+const broken=[
+[60,64,67,72,76],[60,62,69,74,77],[59,62,67,74,77],[60,64,67,72,76],
+[60,64,69,76,81],[60,62,66,69,74],[59,62,67,74,79],[59,60,64,67,72],
+[57,60,64,67,72],[50,57,62,66,72],[55,59,62,67,71],[55,58,64,67,73],
+[53,57,62,69,74],[53,56,62,65,71],[52,55,60,67,72],[52,53,57,60,65],
+[50,53,57,60,65],[43,50,55,59,65],[48,52,55,60,64],[48,55,58,60,64],
+[41,53,57,60,64],[42,48,57,60,63],[44,53,59,60,62],[43,53,55,59,62],
+[43,52,55,60,64],[43,50,55,60,65],[43,50,55,59,65],[43,51,57,60,66],
+[43,52,55,60,67],[43,50,55,60,65],[43,50,55,59,65],[36,48,55,58,64]]
+function phrase(notes){
+ notes.forEach((n,i)=>{prelude.lead.push(attack(i<2?null:n));prelude.left.push(attack(i<2?n:null))})
+}
+for(const [a,b,c,d,e] of broken)for(let i=0;i<2;i++)phrase([a,b,c,d,e,c,d,e])
+phrase([36,48,53,57,60,65,60,57,60,57,53,57,53,50,53,50])
+phrase([36,47,67,71,74,77,74,71,74,71,67,71,62,65,64,62])
+prelude.lead.push([72]);prelude.left.push([36,48,64,67])
+for(let i=1;i<16;i++){prelude.lead.push([]);prelude.left.push([])}
+// Christian Petzold, Anna Magdalena Bach's 1725 notebook, Anh.114/115.
+// Public domain scores: Mutopia anna-magdalena-04, anna-magdalena-05, Allen Garvin.
+// Each bar has six eighth-note slots. Underscore sustains a slot.
+function dance(ms,right,bass){
+ function expand(line){
+ const parts=line.trim().split('|').map(bar=>bar.trim().split(/ +/).map(t=>t==='_'?[]:t.split('+').map(Number)))
+ if(parts.length!==32||parts.some(b=>b.length!==6))throw Error('Meter')
+ const a=parts.slice(0,16).flat(),b=parts.slice(16).flat()
+ return [...a,...a,...b,...b]
+ }
+ return {ms,lead:expand(right),left:expand(bass)}
+}
+const major=dance(260,
+'74 _ 67 69 71 72|74 _ 67 _ 67 _|76 _ 72 74 76 78|79 _ 67 _ 67 _|'+
+'72 _ 74 72 71 69|71 _ 72 71 69 67|66 _ 67 69 71 67|69 _ _ _ _ _|'+
+'74 _ 67 69 71 72|74 _ 67 _ 67 _|76 _ 72 74 76 78|79 _ 67 _ 67 _|'+
+'72 _ 74 72 71 69|71 _ 72 71 69 67|69 _ 71 69 67 66|67 _ _ _ _ _|'+
+'83 _ 79 81 83 79|81 _ 74 76 78 74|79 _ 76 78 79 74|73 _ 71 73 69 _|'+
+'69 71 73 74 76 78|79 _ 78 _ 76 _|78 _ 69 _ 73 _|74 _ _ _ _ _|'+
+'74 _ 67 66 67 _|76 _ 67 66 67 _|74 _ 72 _ 71 _|69 67 66 67 69 _|'+
+'62 64 66 67 69 71|72 _ 71 _ 69 _|71 74 67 _ 66 _|67 _ _ _ _ _',
+'55+59+62 _ _ _ 57 _|59 _ _ _ _ _|60 _ _ _ _ _|59 _ _ _ _ _|'+
+'57 _ _ _ _ _|55 _ _ _ _ _|62 _ 59 _ 55 _|62 _ 50 60 59 57|'+
+'59 _ _ _ 57 _|55 _ 59 _ 55 _|60 _ _ _ _ _|59 _ 60 59 57 55|'+
+'57 _ _ _ 54 _|55 _ _ _ 59 _|60 _ 62 _ 50 _|55 _ _ _ 43 _|'+
+'55 _ _ _ _ _|54 _ _ _ _ _|52 _ 55 _ 52 _|57 _ _ _ 45 _|'+
+'57 _ _ _ _ _|59 _ 62 _ 61 _|62 _ 54 _ 57 _|62 _ 50 _ 60 _|'+
+'59 _ 62 _ 59 _|60 _ 64 _ 60 _|59 _ 57 _ 55 _|62 _ _ _ _ _|'+
+'50 _ _ _ 54 _|52 _ 55 _ 54 _|55 _ 47 _ 50 _|55+59+62 _ 50 _ 43 _')
+const minor=dance(295,
+'82 _ 81 _ 79 _|81 _ 74 _ 74 _|79 _ 67 69 70 72|74 _ _ _ _ _|'+
+'75 _ 77 75 74 72|74 _ 75 74 72 70|72 _ 74 72 70 72|69 _ _ _ _ _|'+
+'82 _ 81 _ 79 _|81 _ 74 _ 74 _|79 _ 67 69 70 72|74 _ _ _ _ _|'+
+'77 _ 79 77 75 74|75 _ 77 75 74 72|74 _ 79 _ 72 _|70 _ _ _ _ _|'+
+'74 _ 70 72 74 76|77 _ 79 _ 81 _|82 _ 79 81 82 79|81 _ 79 81 77 _|'+
+'65 67 69 70 72 74|75 _ 74 _ 72 _|77 _ 70 _ 69 _|70 _ _ _ _ _|'+
+'67 _ 74 72 74 _|67 _ 75 74 75 _|67 74 66 72 67 70|69 _ _ _ _ _|'+
+'63 64 66 67 69 70|72 _ 70 _ 69 _|70 72 74 67 66 _|67 _ _ _ _ _',
+'55 _ _ _ _ _|53 _ _ _ _ _|51 _ _ _ _ _|50 _ 62 60 58 57|'+
+'55+58 _ _ _ 57 _|58 _ _ _ 55 _|57 _ 54 _ 55 _|50 _ 62 60 58 57|'+
+'55 _ _ _ _ _|53 _ _ _ _ _|51 _ _ _ _ _|50 _ 62 60 59 57|'+
+'59+62 _ _ _ 55 _|60 _ 57 _ 53 _|58 _ 51 _ 53+57 _|58+62+65 _ _ _ 46 _|'+
+'58 _ _ _ _ _|57 _ 55 _ 53 _|55 _ 48 _ 46 _|53 _ _ _ _ _|'+
+'57 _ 55 _ 53 _|55 _ 53 _ 51 _|50 _ 51 _ 53 _|46 _ 62 _ 60 _|'+
+'59+62 _ _ _ _ _|60 _ _ _ _ _|58 _ 57 _ 55 _|62 _ 57 55 54 48|'+
+'50 _ _ _ _ _|51 _ 50 _ 46 _|45 _ 46 _ 50 _|55+59+62 _ _ _ 43 _')
+// Subdivide the two sixteenths in bar 31 on both passes.
+minor.ms/=2
+for(const part of ['lead','left'])minor[part]=minor[part].flatMap(chord=>[chord,[]])
+for(const offset of [46*12,62*12]){
+ minor.lead.splice(offset,12,[70],[],[72],[74],[67],[],[],[],[66],[],[],[])
+}
+const credits=['巴赫 · BWV 846','佩措尔德 · BWV Anh. 114','佩措尔德 · BWV Anh. 115']
+tunes.push(['C大调前奏曲'],['G大调小步舞曲'],['G小调小步舞曲'])
+const duos=[null,star,joy,tiger,null,null,prelude,major,minor]
 const scores=tunes.map(([name,...parts])=>parts.join(''))
 let deadline=0
 function ensemble(piece){
  const i=pos++,ms=piece.ms/prefs.speed
  const lead=piece.lead[i][0]
  if(lead!=null)note(lead-60,false,true,piece.ms*(piece.lead[i+1]?.length?0.8:1.65))
- if(prefs.duo!==0){
+ if(prefs.duo!==0||piece.flow){
   const struck=new Set([lead])
   for(const lane of [piece.echo,piece.inner,piece.left]){
    if(!lane)continue
    for(const n of lane[i]){
     if(struck.has(n))continue
     struck.add(n)
-    note(n-60,false,false,0,lane===piece.echo ? .58 : .39)
+    note(n-60,false,false,0,piece.flow ? .7 : lane===piece.echo ? .58 : .46)
    }
   }
  }
@@ -210,13 +285,13 @@ function show(title,html){
 }
 modal.onclick=e=>{if(e.target===modal&&!(e.clientX>=modal.getBoundingClientRect().left&&e.clientX<=modal.getBoundingClientRect().right&&e.clientY>=modal.getBoundingClientRect().top&&e.clientY<=modal.getBoundingClientRect().bottom))modal.close()}
 function songs(){
- show('我的曲单','<small>'+(read('song',null)===null?'选一首，听小牛弹。':'上次选择了《'+tunes[song][0]+'》')+'</small>'+tunes.map(([name],i)=>`<button class="item" onclick="song=${i};save('song',song);modal.close();listen()">${name} ${i===song&&mode==='listen'?'正在播放':icon('listen')}</button>`).join('')+'<small>选择后立即播放，曲目偏好保存在本机。</small>')
+ show('我的曲单','<small>'+(read('song',null)===null?'选一首，听小牛弹。':'上次选择了《'+tunes[song][0]+'》')+'</small>'+[6,7,8,0,1,2,3,4,5].map(i=>`<button class="item" onclick="song=${i};save('song',song);modal.close();listen()"><span>${tunes[i][0]}${i>=6?"<small>"+credits[i-6]+"</small>":""}</span> ${i===song&&mode==='listen'?'正在播放':icon('listen')}</button>`).join('')+'<small>选择后立即播放，曲目偏好保存在本机。</small>')
 }
 function select(label,k,items,value){
  return '<label>'+label+'<select id="'+k+'">'+items.map(([v,s])=>'<option value="'+v+'" '+(v==value?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'
 }
 function settings(){
- show('调音与定时','<label>音量<input type="range" id="gain" min="0" max="100" value="'+vol.value+'" oninput="this.nextElementSibling.value=this.value+&quot;%&quot;"><output>'+vol.value+'%</output></label>'+select('琴键触感','soft',[[1,'柔一点'],[0,'清脆']],+prefs.soft)+(duos[song]?select('伴奏','duo',[[1,'钢琴合奏'],[0,'只听旋律']],prefs.duo??1):select('伴奏','bed',[[0,'只听旋律'],[1,'轻柔长音']],+prefs.bed))+select('音调','lower',[[0,'原调'],[1,'低八度']],+prefs.lower)+select('速度','speed',[[.75,'慢一点'],[1,'原速'],[1.2,'快一点']],prefs.speed)+select('陪听定时','time',[[0,'播放一遍'],[1,'1 分钟'],[5,'5 分钟'],[15,'15 分钟'],[30,'30 分钟']],prefs.time)+'<small>定时播放会整首循环，应用设置或继续播放时重新计时，最后 8 秒渐弱。切到后台将停声。</small><button class="pill blue" onclick="applyPrefs()">应用设置</button>')
+ show('听感调节','<label>音量<input type="range" id="gain" min="0" max="100" value="'+vol.value+'" oninput="this.nextElementSibling.value=this.value+&quot;%&quot;"><output>'+vol.value+'%</output></label>'+select('琴键触感','soft',[[1,'柔一点'],[0,'清脆']],+prefs.soft)+(duos[song]?.flow?'':duos[song]?select('伴奏','duo',[[1,'钢琴合奏'],[0,'只听旋律']],prefs.duo??1):select('伴奏','bed',[[0,'只听旋律'],[1,'轻柔长音']],+prefs.bed))+select('音调','lower',[[0,'原调'],[1,'低八度']],+prefs.lower)+select('速度','speed',[[.75,'慢一点'],[1,'原速'],[1.2,'快一点']],prefs.speed)+select('陪听定时','time',[[0,'播放一遍'],[1,'1 分钟'],[5,'5 分钟'],[15,'15 分钟'],[30,'30 分钟']],prefs.time)+'<small>定时播放会整首循环，应用设置或继续播放时重新计时，最后 8 秒渐弱。切到后台将停声。</small><button class="pill blue" onclick="applyPrefs()">应用设置</button>')
 }
 function applyPrefs(){
  vol.value=+$('gain').value;volume()
@@ -226,6 +301,14 @@ function applyPrefs(){
 }
 const fields=[['听到的声音','说不清','蝉鸣声','嗡嗡声','嘶嘶声','其他'],['声音高低','说不清','偏低','中等','偏高'],['近一周的影响','说不清','没有影响','有些困扰','比较困扰','非常困扰']]
 function record(){
+ show('此刻，耳鸣有多困扰你？','<div class="moods">'+['轻微','有些困扰','很困扰'].map((v,i)=>'<button class="mood" aria-pressed="false" onclick="pickMood(this)"><img src="'+[5,8,6][i]+'.webp" alt=""><span>'+v+'</span></button>').join('')+'</div><div class="row"><button class="pill blue" id="saveMood" disabled onclick="addLog(this.value)">保存记录</button><button class="pill" onclick="details()">详细记录</button></div><small>仅保存在当前浏览器中。</small>')
+}
+function pickMood(b){
+ for(const el of document.querySelectorAll('.mood'))el.setAttribute('aria-pressed',String(el===b))
+ $('saveMood').disabled=false
+ $('saveMood').value='此刻耳鸣 · '+b.textContent
+}
+function details(){
  show('记录耳鸣感受',fields.map(([q,...opts],i)=>select(q,'q'+i,opts.map(x=>[x,x]),'')).join('')+'<small>按感受填写就好。这是个人记录，不用于诊断。只保存在这台设备的当前浏览器中。</small><div class="row"><button class="pill blue" onclick="addLog(fields.map((_,i)=>$(\'q\'+i).value).join(\' · \'))">保存记录</button><button class="pill" onclick="modal.close()">跳过</button></div>')
 }
 function feedback(){
@@ -237,12 +320,12 @@ function addLog(v){
  log.unshift(new Date().toLocaleString('zh-CN')+' | '+v);save('log',log);records()
 }
 function records(confirm=false){
- show('听感记录','<div class="row"><button class="pill blue" onclick="record()">记录耳鸣感受</button>'+(log.length?`<button class="pill" onclick="${confirm?"log=[];save('log',log);records()":"records(true)"}">${confirm?'确认清空':'清空记录'}</button>`:'')+'</div><p>'+(saved?'只保存在当前浏览器，清除浏览器数据后会丢失。':'当前浏览器无法保存，仅本次有效。')+'</p>'+(log.length?'':'<img src="8.webp" alt="我在听"><p>还没有记录。想写的时候再来吧。</p>')+(log[0]?.includes('非常困扰')?'<p>如果耳鸣持续影响生活，建议安排耳鼻喉科或听力评估。</p>':'')+'<div id="logs"></div>')
+ show('耳鸣日记','<div class="row"><button class="pill blue" onclick="record()">记录耳鸣感受</button>'+(log.length?`<button class="pill" onclick="${confirm?"log=[];save('log',log);records()":"records(true)"}">${confirm?'确认清空':'清空记录'}</button>`:'')+'</div><p>'+(saved?'只保存在当前浏览器，清除浏览器数据后会丢失。':'当前浏览器无法保存，仅本次有效。')+'</p>'+(log.length?'':'<img src="8.webp" alt="我在听"><p>还没有记录。想写的时候再来吧。</p>')+(log[0]?.includes('非常困扰')?'<p>如果耳鸣持续影响生活，建议安排耳鼻喉科或听力评估。</p>':'')+'<div id="logs"></div>')
  log.forEach(s=>{const p=document.createElement('div');p.className='item';p.textContent=s.replace(' | ','　');$('logs').append(p)})
 }
 const advice='<small>若耳鸣同时伴随突然听力下降，请立即去耳鼻喉科或急诊，争取在 24 小时内接受评估。<a href="https://www.nice.org.uk/guidance/ng155/chapter/Recommendations#referral" target="_blank" rel="noopener">NICE 指南 1.2.3</a></small>'
 function guide(){
- show('怎么玩？','<p>点一下小牛，它会回应你。听小牛弹一曲，或用键盘 A 到分号演奏白键。鼠标和触屏可以弹所有琴键。</p><p>点圆形按钮播放或暂停。跟着粉色琴键弹，也可以自由弹奏。</p><p>点「琴房」或按 Esc 停声并返回。切到后台会停止播放。曲目、调音偏好和可选记录保存在本机。</p><p>本网站提供音乐陪伴，不能诊断或治疗耳鸣。</p>'+advice)
+ show('怎么玩？','<p>点一下小牛，它会回应你。听小牛弹一曲，或用键盘 A 到分号演奏白键。鼠标和触屏可以弹所有琴键。</p><p>点圆形按钮播放或暂停。可以跟着粉色琴键弹，也可以自己弹。</p><p>点「琴房」或按 Esc 停声并返回。切到后台会停止播放。曲目、调音偏好和可选记录保存在本机。</p><p>本网站提供音乐陪伴，不能诊断或治疗耳鸣。</p>'+advice)
 }
 function chat(){
  show('和小牛聊聊','<img id="face" src="8.webp" alt="小牛"><p id="response" aria-live="polite">我能听懂一些简单指令，比如「轻一点」「暂停」或「换首歌」。</p><form class="row" id="ask"><input type="text" id="msg" aria-label="告诉小牛" placeholder="说给小牛听…" required maxlength="150"><button class="pill blue">发送</button></form><small>本机关键词回复，不保存聊天内容。</small>'+advice)
