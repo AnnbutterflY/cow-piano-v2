@@ -77,17 +77,17 @@ $('pet').onclick=()=>{
  showCow([6,2,5,4,8,7,9][petCount++%7],2600)
  say('')
 }
-function note(n,pad=false,melody=false,flash=390){
+function note(n,pad=false,melody=false,flash=390,back=0){
  audio()
  const t=ctx.currentTime,f=261.626*Math.pow(2,(n-(prefs.lower?12:0))/12)
  for(const [h,a] of pad?[[1,.056],[1.5,.032]]:[[1,.31],[2,.103],[3,.046],[4,.018],[5,.009]]){
  const o=ctx.createOscillator(),g=ctx.createGain(),dur=pad?4.7:2.4
- o.frequency.value=f*h;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+(pad?.65:prefs.soft?.045:.008));g.gain.exponentialRampToValueAtTime(.00001,t+dur/Math.sqrt(h))
+ o.frequency.value=f*h;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a*(back||1),t+(pad?.65:prefs.soft?.045:.008));g.gain.exponentialRampToValueAtTime(.00001,t+dur/Math.sqrt(h))
  o.connect(g).connect(bus);o.start();o.stop(t+dur);voices.add(o);o.onended=()=>voices.delete(o)
  }
- if(!pad){
+ if(!pad&&!back){
   react()
-  const key=$('k'+n), state=melody?'melody':'on'
+  const key=$('k'+(n>16?n-12:n)), state=melody?'melody':'on'
   clearTimeout(key[state+'Timer'])
   key.classList.add(state)
   key[state+'Timer']=setTimeout(()=>key.classList.remove(state),state==='melody'?flash/prefs.speed:280)
@@ -111,30 +111,73 @@ function togglePlay(){mode==='listen'?pause():listen(mode==='pause')}
 function listen(resume=false){
  stop();audio();mode='listen';if(!resume)pos=0
  if(prefs.time)end=Date.now()+prefs.time*60000
- paint();tick()
+ paint();deadline=performance.now();tick()
 }
-// Beethoven, Symphony No. 9, Op. 125, IV (1824), HYMN TO JOY.
-const joy=[
- '6 6 7 8 ','8 7 6 5 ','4 4 5 6 ','6  55   ',
- '6 6 7 8 ','8 7 6 5 ','4 4 5 6 ','5  44   ',
- '5 5 6 4 ','5 676 4 ','5 676 5 ','4 5 1   ',
- '6 6 7 8 ','8 7 6 5 ','4 4 5 6 ','5  44   '
-].join('')
-const scores=tunes.map(([name,...parts])=>{
- if(name==='欢乐颂')return joy
- const line=parts.join('')
- if(name!=='两只老虎')return line
- return [...line].map((v,i)=>v+((i>=16&&i<20)||(i>=22&&i<26)?'':' ')).join('')
-})
+// Each cell is an eighth note. MIDI pitch, with grouped attacks for chords.
+// J.-B. Weckerlin, Chansons et rondes enfantines (1885), pp. 2, 85.
+// https://tof.kan.bzh/docs/TO-F-Pdf/TO-F-Ouvrages/Weckerlin-Rondes-Enfantines.pdf
+const bars=(...rows)=>rows.flatMap(r=>r.split('|').flatMap(m=>m.split(' ').map(c=>c==='-'?[]:c.split('+').map(Number))))
+const starA='65 - 65 -|72 - 72 -|74 - 74 -|72 - - -|70 - 70 -|69 - 69 -|67 - 67 -|65 - - -'
+const starB='72 - 72 -|70 - 70 -|69 - 69 -|67 - 67 -'
+const star={ms:245,lead:bars(starA,starB,starB,starA),
+ left:bars('- 53 57 60|- 57 60 65|- 58 62 65|- 57 60 65|- 55 60 64|- 53 57 60|58 - 55 -|53+57 - - -',
+ '- 65 62 60|- 67 64 60|- 65 60 57|- 60 64 60',
+ '- 65 62 60|- 67 64 60|- 65 60 57|- 60 64 60',
+ '- - 72 -|62+65 - 62+65 -|58+66 - 58+67 -|60+65 - - -|60+65 - 62+65 -|60+64 - 60+64 -|57+60 - 57+60 -|53+57 - - -'),
+ inner:bars('- - - -|- - - -|- - - -|- - - -|- - - -|- - - -|- - 64 -|- - - -',
+ ...Array(3).fill('- - - -|- - - -|- - - -|- - - -'),
+ '64 - 63 -|62 - 62 -|60 - - -|- - - -') }
+const fr='65 - 67 -|69 - 65 -|65 - 67 -|69 - 65 -|69 - 70 -|72 - - -|69 - 70 -|72 - - -|72 74 72 70|69 - 65 -|72 74 72 70|69 - 65 -|65 - 60 -|65 - - -|65 - 60 -|65 - - -'
+const tiger={ms:225,lead:bars(fr,'69 72 70 67|69 72 77 -|69 72 70 67|69 - - -'),
+ echo:bars('- - - -|- - - -|- - - -|- - - -',fr),
+ left:bars('53 - 60 -|65 - - -|53 - 60 -|65 - - -|53 - 55 -|57 - 53 -|53 - 55 -|57 - 53 -',
+ '41+53 - 43+55 -|45+57 - - -|41+53 - 43+55 -|45+57 - - -',
+ '41 48 55 48|41 48 57 48|41 48 55 48|41 48 57 48|41 48 55 48|41 48 53 48|41 48 55 48|41 48 53 -'),
+ inner:bars('- - - -|- - - -|- - - -|- - - -|65 - 67 -|65 - - -|65 - 67 -|65 - - -',
+ '60+65+69 - 60+64+69 -|60+65 - - -|60+65+69 - 60+64+69 -|60+65 - - -',
+ '60+69+72 - 64+70+72 -|60+69+72 - - -|60+69+72 - 64+70+72 -|60+69+72 - - -',
+ '60 - 64 -|60 - 69 -|60 - 64 -|60 - 60 -')}
+// Beethoven, Symphony 9 op.125 (1824), finale mm.165–188.
+// Piano reduction of the theme and lower voices, transposed D to G.
+const A='66 - - - 67 - 69 -|69 - 67 - 66 - 64 -|62 - 62 - 64 - 66 -'
+const B='64 - - 64 66 - 62 -|64 - 66 67 66 - 62 -|64 - 66 67 66 - 64 -|62 - 64 - 57 - 66 -|66 - - - 67 - 69 -|69 - 67 - 66 - 64 -|62 - 62 - 64 - 66 -|64 - - 62 62 - - -'
+const bass='50 - - - 52 - 54 -|54 - 52 - 50 - 45 -|50 - 50 - 49 - 50 -'
+const bridge='50 - - - 50 - 49 -|50 - 50 - 49 - 50 -|50 - 52 54 59 - 57 -|57 - 54 - 57 - 59 -|59 - 50 - 52 - 54 -|54 - 52 - 50 - 45 -|50 - 50 - 49 - 50 -|45 - - 50 50 - - -'
+const joy={ms:245,lead:bars(A,'66 - - 64 64 - - -',A,'64 - - 62 62 - - -',B,B),
+ left:bars(bass,'52 - - 45 45 - - -',bass,'45 - - 50 50 - - -',bridge,bridge)}
+for(const lane of [joy.lead,joy.left])for(const chord of lane)if(chord.length)chord[0]+=5
+const duos=[null,star,joy,tiger]
+const scores=tunes.map(([name,...parts])=>parts.join(''))
+let deadline=0
+function ensemble(piece){
+ const i=pos++,ms=piece.ms/prefs.speed
+ const lead=piece.lead[i][0]
+ if(lead!=null)note(lead-60,false,true,piece.ms*(piece.lead[i+1]?.length?0.8:1.65))
+ if(prefs.duo!==0){
+  const struck=new Set([lead])
+  for(const lane of [piece.echo,piece.inner,piece.left]){
+   if(!lane)continue
+   for(const n of lane[i]){
+    if(struck.has(n))continue
+    struck.add(n)
+    note(n-60,false,false,0,lane===piece.echo ? .58 : .39)
+   }
+  }
+ }
+ const now=performance.now()
+ deadline=Math.max(deadline,now-40)+ms
+ timer=setTimeout(tick,Math.max(1,deadline-now))
+}
 function tick(){
  if(end&&Date.now()>=end){home();showCow(9,3500);return}
  volume();hint.textContent=end?'剩余 '+Math.ceil((end-Date.now())/60000)+' 分钟 · 结束时渐弱':''
- const seq=scores[song]
+ const piece=duos[song], seq=piece?piece.lead:scores[song]
  if(pos>=seq.length){
   if(!end){mode='';pos=0;paint();showCow(5,1800);return}
   pos=0
  }
- const step=seq===joy?260:tunes[song][0]==='两只老虎'?240:480
+ if(piece)return ensemble(piece)
+ const step=480
  const q=seq[pos]
  if(q!==' '){note(pitches[+q],false,true,seq[pos+1]===' '?390:step*.82);if(prefs.bed&&pos%(step<480?8:4)===0)note(pitches[+q]-12,true)}
  pos++
@@ -173,11 +216,11 @@ function select(label,k,items,value){
  return '<label>'+label+'<select id="'+k+'">'+items.map(([v,s])=>'<option value="'+v+'" '+(v==value?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'
 }
 function settings(){
- show('调音与定时','<label>音量<input type="range" id="gain" min="0" max="100" value="'+vol.value+'" oninput="this.nextElementSibling.value=this.value+&quot;%&quot;"><output>'+vol.value+'%</output></label>'+select('琴键触感','soft',[[1,'柔一点'],[0,'清脆']],+prefs.soft)+select('伴奏','bed',[[0,'只听旋律'],[1,'轻柔长音']],+prefs.bed)+select('音调','lower',[[0,'原调'],[1,'低八度']],+prefs.lower)+select('速度','speed',[[.75,'慢一点'],[1,'原速'],[1.2,'快一点']],prefs.speed)+select('陪听定时','time',[[0,'播放一遍'],[1,'1 分钟'],[5,'5 分钟'],[15,'15 分钟'],[30,'30 分钟']],prefs.time)+'<small>定时播放会整首循环，应用设置或继续播放时重新计时，最后 8 秒渐弱。切到后台将停声。</small><button class="pill blue" onclick="applyPrefs()">应用设置</button>')
+ show('调音与定时','<label>音量<input type="range" id="gain" min="0" max="100" value="'+vol.value+'" oninput="this.nextElementSibling.value=this.value+&quot;%&quot;"><output>'+vol.value+'%</output></label>'+select('琴键触感','soft',[[1,'柔一点'],[0,'清脆']],+prefs.soft)+(duos[song]?select('伴奏','duo',[[1,'钢琴合奏'],[0,'只听旋律']],prefs.duo??1):select('伴奏','bed',[[0,'只听旋律'],[1,'轻柔长音']],+prefs.bed))+select('音调','lower',[[0,'原调'],[1,'低八度']],+prefs.lower)+select('速度','speed',[[.75,'慢一点'],[1,'原速'],[1.2,'快一点']],prefs.speed)+select('陪听定时','time',[[0,'播放一遍'],[1,'1 分钟'],[5,'5 分钟'],[15,'15 分钟'],[30,'30 分钟']],prefs.time)+'<small>定时播放会整首循环，应用设置或继续播放时重新计时，最后 8 秒渐弱。切到后台将停声。</small><button class="pill blue" onclick="applyPrefs()">应用设置</button>')
 }
 function applyPrefs(){
  vol.value=+$('gain').value;volume()
- for(let k in prefs)prefs[k]=+$(k).value
+ for(const k of ['soft','bed','duo','lower','speed','time'])if($(k))prefs[k]=+$(k).value
  save('prefs',prefs);modal.close()
  if(mode==='listen')listen(true)
 }
