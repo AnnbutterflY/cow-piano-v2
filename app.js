@@ -77,6 +77,7 @@ function showCow(id=currentCow(),duration=0){
  img.onload=()=>{
   if(serial!==requestId)return
   const cow=$('cow')
+  if(cow.src!==img.src)motion(cow,[{opacity:.55,scale:.94},{opacity:1,scale:1}],480)
   cow.src=img.src
   cow.alt='小牛 · '+cowNames[id]
   $('pet').ariaLabel=cow.alt+'，摸摸小牛'
@@ -125,6 +126,7 @@ function paint(){
  $('label').append(title)
  $('tip').textContent=mode==='listen'?'滑动声波，点亮星星':mode==='pause'?'轻触或滑动声波，继续听':'轻触或滑动声波，开始听'
  $('surface').ariaLabel=$('tip').textContent
+ updateScene()
  redraw()
 }
 function night(){dark=!dark;save('night',dark);paint();if(dark&&!mode)showCow(9,2200)}
@@ -296,11 +298,14 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mode===
 
 function show(title,html){
  $('content').innerHTML='<h2>'+title+'</h2>'+html+(mode==='listen'?'<button class="link" onclick="modal.close();home()">立即停声</button>':'')
- if(!modal.open)modal.showModal()
+ const inside=modal.open
+ if(!inside)modal.showModal()
+ panelMotion(title,inside)
 }
 modal.onclick=e=>{if(e.target===modal&&!(e.clientX>=modal.getBoundingClientRect().left&&e.clientX<=modal.getBoundingClientRect().right&&e.clientY>=modal.getBoundingClientRect().top&&e.clientY<=modal.getBoundingClientRect().bottom))modal.close()}
 function songs(){
  show('我的曲单','<input id="localMid" type="file" hidden accept=".mid,.midi" onchange="loadMidi(this.files[0])"><div class="row"><button class="pill blue" onclick="document.getElementById(\'localMid\').click()">导入 MIDI</button><button id="mine" class="pill" onclick="midiPanel()"></button></div><small id="midError" role="status"></small>'+'<small>'+(read('song',null)===null?'选一首，听小牛弹。':'上次选择了《'+tunes[song][0]+'》')+'</small>'+[6,7,8,0,1,2,3,4,5].map(i=>`<button class="item" onclick="home();activeMidi=false;song=${i};save('song',song);modal.close();listen()"><span>${tunes[i][0]}${i>=6?"<small>"+credits[i-6]+"</small>":""}</span> ${!activeMidi&&i===song&&mode==='listen'?'正在播放':icon('listen')}</button>`).join('')+'<small>选择后立即播放。导入的 MIDI 仅本次使用。</small>')
+ if(!activeMidi)$('content').querySelectorAll('button.item')[[6,7,8,0,1,2,3,4,5].indexOf(song)]?.setAttribute('aria-current','true')
  $('mine').style.display=imported?'':'none';if(imported)$('mine').textContent=imported.name
 }
 function select(label,k,items,value){
@@ -316,6 +321,7 @@ function applyPrefs(){
  for(const k of ['solo','soft','bed','duo','lower','speed','time'])if($(k))prefs[k]=+$(k).value
  save('prefs',prefs);modal.close()
  if(mode==='listen')listen(true)
+ appear($('tune'),4)
 }
 const fields=[['听到的声音','说不清','蝉鸣声','嗡嗡声','嘶嘶声','其他'],['声音高低','说不清','偏低','中等','偏高'],['近一周的影响','说不清','没有影响','有些困扰','比较困扰','非常困扰']]
 function record(){
@@ -323,6 +329,7 @@ function record(){
 }
 function pickMood(b){
  for(const el of document.querySelectorAll('.mood'))el.setAttribute('aria-pressed',String(el===b))
+ if($('saveMood').disabled)appear($('saveMood'),4)
  $('saveMood').disabled=false
  $('saveMood').value='此刻耳鸣 · '+b.textContent
 }
@@ -336,6 +343,9 @@ function feedback(){
 }
 function addLog(v){
  log.unshift(new Date().toLocaleString('zh-CN')+' | '+v);save('log',log);records()
+ const entry=$('logs').firstChild
+ entry.classList.add('saved')
+ appear(entry,-12)
 }
 function records(confirm=false){
  show('耳鸣日记','<div class="row"><button class="pill blue" onclick="record()">记录耳鸣感受</button>'+(log.length?`<button class="pill" onclick="${confirm?"log=[];save('log',log);records()":"records(true)"}">${confirm?'确认清空':'清空记录'}</button>`:'')+'</div><p>'+(saved?'只保存在当前浏览器，清除浏览器数据后会丢失。':'当前浏览器无法保存，仅本次有效。')+'</p>'+(log.length?'':'<img src="8.webp" alt="我在听"><p>还没有记录。想写的时候再来吧。</p>')+(log[0]?.includes('非常困扰')?'<p>如果耳鸣持续影响生活，建议安排耳鼻喉科或听力评估。</p>':'')+'<div id="logs"></div>')
@@ -359,7 +369,7 @@ function chat(){
  }else if(/换|选曲/.test(t)){songs();return}
  else if(/网页|设备|没声/.test(t)){home();reply='已停声。可以检查网页是否静音，或确认设备的音频输出。'}
  else{home();reply='我还没听懂，先把琴声停下来了。'}
- $('response').textContent=reply
+ $('response').textContent=reply;appear($('response'));appear($('face'),5)
  }
 }
 
@@ -435,6 +445,7 @@ function midiStart(resume){
 
 /* The gesture only steers the picture. Playback owns the audio clock. */
 const surface=$('surface'), canvas=surface.querySelector('canvas'), pen=canvas.getContext('2d')
+let phase=0,previousTime=0,energy=0
 let w=0,h=0,frame=0,finger=null,focusX=.5,focusY=.5,lastTouch=-5000
 const rings=[],tau=Math.PI*2
 function redraw(){
@@ -469,7 +480,7 @@ surface.onpointerdown=e=>{
  if(mode!=='listen')togglePlay()
 }
 surface.onpointermove=e=>{if(e.pointerId===finger)point(e,false)}
-surface.onlostpointercapture=()=>{finger=null;redraw()}
+surface.onlostpointercapture=()=>{finger=null;lastTouch=performance.now();redraw()}
 surface.onclick=e=>{
  if(e.detail===0){if(mode!=='listen')togglePlay();ripple(.5,.5)}
 }
@@ -483,7 +494,12 @@ function drawStar(x,y,r,color){
 }
 function draw(now){
  frame=0
- const live=mode==='listen'&&!calm.matches,t=live?now*.001:0
+ const live=mode==='listen'&&!calm.matches
+ const dt=Math.min(.05,(now-previousTime)/1000)
+ previousTime=now
+ energy=calm.matches?0:energy+((live?1:0)-energy)*(1-Math.exp(-dt*4))
+ phase+=dt*energy
+ const t=phase
  const pull=finger!==null?1:calm.matches?0:Math.exp(-Math.max(0,now-lastTouch)/850)
  const center=.5+(focusX-.5)*pull,mid=h*.5
  const pulse=live?Math.exp(-Math.abs(now-beatAt)/350):0
@@ -499,8 +515,10 @@ function draw(now){
   for(let x=0;x<=w;x+=2){
    const u=x/w,d=(u-center)*Math.min(1.75,w/490)
    const env=Math.exp(-12*d*d)*Math.min(1,Math.sin(u*Math.PI)*5)
-   const amp=h*(.26+.06*Math.sin(t*1.7)+pulse*.075+pull*.06)
-   const y=mid+env*(amp*Math.sin(d*31-t*2.6+j*.48)+(focusY-.5)*h*.23*pull)+(j-2)*2
+   const amp=h*(.19+energy*(.07+.055*Math.sin(t*1.7)+pulse*.075)+pull*.06)
+   const lift=(focusY-.5)*h*.23*pull
+   const wave=amp*Math.sin(d*31-t*2.6+j*.48)
+   const y=mid+env*(wave+lift)+(j-2)*2
    pen.lineTo(x,y)
   }
   pen.globalAlpha=j===2?.95:.35
@@ -519,12 +537,11 @@ function draw(now){
  }
  pen.globalAlpha=1
  drawStar(center*w,mid+(focusY-.5)*pull*h*.23,10+3*pulse,colors[2])
- if(live||(!calm.matches&&(rings.length||pull>.005)))redraw()
+ if(live||(!calm.matches&&(energy>.002||rings.length||pull>.005)))redraw()
 }
 new ResizeObserver(resize).observe(canvas)
 calm.addEventListener('change',redraw)
 document.addEventListener('visibilitychange',redraw)
-home()
 
 
 let touchStart=null,lastRelease=-Infinity
@@ -544,4 +561,139 @@ $('play').onclick=e=>{
 }
 surface.onpointerup=()=>{
  if(mode==='listen'&&ctx?.state==='suspended')ctx.resume()
+}
+
+// Motion is visual only. All audio starts and stops in the playback handlers.
+const compact=matchMedia('(max-width:800px), (pointer:coarse) and (max-height:520px)')
+const moving=()=>compact.matches&&!calm.matches
+function motion(el,frames,duration=420,delay=0){
+ if(!el||!moving())return
+ return el.animate(frames,{duration,delay,easing:'cubic-bezier(.2,.72,.22,1)',fill:'backwards'})
+}
+function appear(el,offset=10,delay=0){
+ motion(el,[{opacity:.2,translate:'0 '+offset+'px'},{opacity:1,translate:'0 0'}],360,delay)
+}
+function buildOrbit(){
+ if(!compact.matches){$('orbit').replaceChildren();return}
+ // Concentric petal outlines and a slow dotted orbit.
+ let path='',dots=''
+ for(let i=0;i<360;i++){
+  const a=tau*i/360,r=126+3.5*Math.cos(12*a)
+  path+=(i?'L':'M')+(150+r*Math.cos(a)).toFixed(2)+' '+(150+r*Math.sin(a)).toFixed(2)
+  if(i%5===0){
+   const x=150+142*Math.cos(a),y=150+142*Math.sin(a)
+   dots+=i%60===0?'<path transform="translate('+x+' '+y+')" d="M0 -8 Q1 -1 7 0 Q1 1 0 8 Q-1 1 -7 0 Q-1 -1 0 -8" fill="#fff3ae"/>':'<circle cx="'+x+'" cy="'+y+'" r="1.35" fill="white"/>'
+  }
+ }
+ $('orbit').innerHTML='<svg viewBox="0 0 300 300"><g class="bloom" stroke="white"><path d="'+path+'Z" fill="#ffffff29"/><circle cx="150" cy="150" r="112" fill="#ffffff26"/><circle cx="150" cy="150" r="98" opacity=".6"/></g><g class="rim">'+dots+'</g></svg>'
+}
+compact.addEventListener('change',buildOrbit)
+buildOrbit()
+let previousMode='',previousTitle=''
+function updateScene(){
+ if(previousMode!==mode){
+  motion($('play').querySelector('svg'),[{scale:.62,opacity:.2,rotate:'-24deg'},{scale:1,opacity:1,rotate:'0deg'}])
+  motion($('orbit').firstChild,[{scale:.84,opacity:.38},{scale:1,opacity:1}],900)
+  appear($('tip'),5)
+ }
+ if(previousTitle!==$('label').textContent){
+  appear($('label'))
+  if(previousTitle&&mode==='listen')ripple(.5,.5)
+ }
+ previousMode=mode
+ previousTitle=$('label').textContent
+}
+function panelMotion(title,inside){
+ modal.querySelector('#content').scrollTop=0
+ const nav=document.querySelectorAll('nav button')
+ const index=title==='我的曲单'||title==='导入的音乐'?1:/日记|记录耳鸣|困扰/.test(title)?2:0
+ nav.forEach((b,i)=>b.classList.toggle('active',i===index))
+ if(inside)appear($('content'),14)
+ modal.querySelectorAll('button.item,.mood,label').forEach((el,i)=>{
+  if(i<10)appear(el,10,40+i*28)
+ })
+}
+modal.addEventListener('close',()=>{
+ if(!modal.open)document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('active',!i))
+})
+modal.addEventListener('change',e=>{
+ if(e.target.matches('select'))appear(e.target,3)
+})
+modal.addEventListener('input',e=>{
+ if(e.target.id==='gain'){
+  const output=e.target.nextElementSibling
+  output.style.color='var(--blue)'
+  output.style.scale=1+e.target.value/700
+ }
+})
+let gripStart=0
+$('grip').onpointerdown=e=>{
+ if(!e.isPrimary)return
+ gripStart=e.clientY
+ $('grip').setPointerCapture(e.pointerId)
+}
+$('grip').onpointermove=e=>{
+ if(moving()&&$('grip').hasPointerCapture(e.pointerId))
+  modal.style.translate='0 '+Math.max(0,e.clientY-gripStart)+'px'
+}
+function finishSheet(e){
+ if(!e.isPrimary)return
+ const delta=Math.max(0,e.clientY-gripStart)
+ modal.style.translate=''
+ if(delta>65&&e.type==='pointerup')modal.close()
+ else motion(modal,[{translate:'0 '+delta+'px'},{translate:'0 0'}],260)
+}
+$('grip').onpointerup=$('grip').onpointercancel=finishSheet
+
+// Stroking the illustration draws a short trail without retriggering the song.
+const pet=$('pet')
+let stroke=null,lastStar=0
+function twinkle(e){
+ if(!moving()||performance.now()-lastStar<60)return
+ lastStar=performance.now()
+ const box=pet.getBoundingClientRect(),s=document.createElement('span')
+ s.textContent='✦';s.setAttribute('aria-hidden','true')
+ s.style.cssText='position:absolute;pointer-events:none;color:#fff6b8;text-shadow:0 1px 5px #ea9193;font-size:26px;line-height:1'
+ s.style.left=(e.clientX-box.left-12)+'px'
+ s.style.top=(e.clientY-box.top-12)+'px'
+ pet.append(s)
+ const a=motion(s,[{opacity:0,transform:'scale(.35)'},{opacity:1,offset:.28},{opacity:0,transform:'translateY(-48px) rotate(70deg) scale(.7)'}],950)
+ if(a)a.onfinish=()=>s.remove()
+ else s.remove()
+}
+pet.onpointerdown=e=>{
+ if(!compact.matches||!e.isPrimary||e.button!==0)return
+ stroke=e.pointerId
+ pet.setPointerCapture(stroke)
+ twinkle(e)
+}
+pet.onpointermove=e=>{
+ if(e.pointerId!==stroke)return
+ const box=pet.getBoundingClientRect()
+ const x=Math.max(0,Math.min(1,(e.clientX-box.left)/box.width))
+ twinkle(e)
+ if(moving())$('orbit').style.translate=(x-.5)*22+'px 0'
+ if(performance.now()-lastTouch>120)ripple(x,.5)
+}
+pet.onlostpointercapture=()=>{
+ stroke=null
+ const from=$('orbit').style.translate
+ $('orbit').style.translate=''
+ if(from)motion($('orbit'),[{translate:from},{translate:'0 0'}],650)
+}
+function changeSky(){
+ const stage=document.querySelector('.stage')
+ const before=getComputedStyle(stage).backgroundImage
+ night()
+ if(!moving())return
+ motion($('theme').firstChild,[{rotate:'-70deg',scale:.5},{rotate:'0deg',scale:1}],650)
+ const veil=document.createElement('div')
+ veil.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:-1'
+ veil.style.backgroundImage=before
+ stage.prepend(veil)
+ motion(veil,[{clipPath:'circle(145% at 90% 0)'},{clipPath:'circle(0% at 90% 0)'}],740).onfinish=()=>veil.remove()
+}
+home()
+pet.onpointerup=e=>{
+ if(stroke===e.pointerId&&mode!=='listen')togglePlay()
 }

@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>对牛弹琴 · 耳鸣声音陪伴</title><link rel="stylesheet" href="style.css?v=listen13">
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>对牛弹琴 · 耳鸣声音陪伴</title><link rel="stylesheet" href="style.css?v=orbit14">
 <header><div class="wrap">
 <button class="brand" onclick="home()"><svg width="55" height="51" viewBox="0 0 60 55"><g fill="#2d2724"><path d="M21 17Q8 12 13 2Q4 7 10 18M39 17Q52 12 47 2Q56 7 50 18" fill="#ffc94b"/><ellipse cx="12" cy="20" rx="12" ry="6" transform="rotate(-26 12 20)"/><ellipse cx="48" cy="20" rx="12" ry="6" transform="rotate(26 48 20)"/><path d="M15 18 Q30 6 45 18L41 42H19Z"/><ellipse cx="30" cy="41" rx="14" ry="9" fill="#ff9480"/><ellipse cx="25" cy="41" rx="1.6" ry="3"/><ellipse cx="35" cy="41" rx="1.6" ry="3"/></g><path d="M22 23q2 7 5 0m6 0q2 7 5 0" fill="none" stroke="#fff1cf" stroke-width="2"/></svg><span>对牛弹琴<small>耳鸣声音陪伴</small></span></button>
 <nav><button data-i="pulse" onclick="home()" class="active">听一听</button><button data-i="list" onclick="songs()">我的曲单</button><button data-i="book" onclick="records()">耳鸣日记</button></nav>
-<div class="tools"><button data-i="moon" id="theme" onclick="night()" aria-label="切换夜间模式"></button><button data-i="help" onclick="guide()" aria-label="使用帮助"></button></div>
+<div class="tools"><button data-i="moon" id="theme" onclick="changeSky()" aria-label="切换夜间模式"></button><button data-i="help" onclick="guide()" aria-label="使用帮助"></button></div>
 </div></header>
 <main class="wrap">
 <section class="stage"><svg class="sky" aria-hidden="true" width="100%" height="100%">
@@ -14,11 +14,11 @@
 </defs>
 <svg width="100%" height="100%" viewBox="0 0 400 400" preserveAspectRatio="none">
 <g stroke="#fff" stroke-width="1.45" fill="none" opacity=".78"><path vector-effect="non-scaling-stroke" transform="translate(0 0)" d="M-5 231C130 345 267 110 405 128"/><path vector-effect="non-scaling-stroke" transform="translate(0 11)" d="M-5 231C130 345 267 110 405 128"/><path vector-effect="non-scaling-stroke" transform="translate(0 22)" d="M-5 231C130 345 267 110 405 128"/><path vector-effect="non-scaling-stroke" transform="translate(0 33)" d="M-5 231C130 345 267 110 405 128"/><path vector-effect="non-scaling-stroke" transform="translate(0 44)" d="M-5 231C130 345 267 110 405 128"/></g></svg>
-<g fill="#fffafa" style="filter:drop-shadow(0 6px 0 #f297ad)"><use href="#cloud" x="-20" y="10%"/><use href="#cloud" x="76%" y="78%"/><use href="#cloud" x="88%" y="5%"/><use href="#cloud" x="-52" y="82%"/></g>
-<g opacity=".8"><svg x="10%" y="60%" width="29" height="48" viewBox="-12 -36 36 48"><use href="#quaver" transform="rotate(12)"/></svg><svg x="90%" y="33%" width="25" height="43" viewBox="-12 -36 36 48"><use href="#quaver" transform="rotate(-9)"/></svg></g></svg>
+<g class="clouds" fill="#fffafa" style="filter:drop-shadow(0 6px 0 #f297ad)"><use href="#cloud" x="-20" y="10%"/><use href="#cloud" x="76%" y="78%"/><use href="#cloud" x="88%" y="5%"/><use href="#cloud" x="-52" y="82%"/></g>
+<g class="notes" opacity=".8"><svg x="10%" y="60%" width="29" height="48" viewBox="-12 -36 36 48"><use href="#quaver" transform="rotate(12)"/></svg><svg x="90%" y="33%" width="25" height="43" viewBox="-12 -36 36 48"><use href="#quaver" transform="rotate(-9)"/></svg></g></svg>
 <div id="copy"><h1>和小牛<mark>听一会儿</mark></h1>
 <button id="play" aria-label="播放"><svg width="48" height="48" viewBox="0 0 48 48" fill="currentColor"><path d="M13 9Q13 4 18 7L42 21Q46 24 42 27L18 41Q13 44 13 39Z"/><g><rect x="11" y="7" width="9" height="34" rx="4"/><rect x="28" y="7" width="9" height="34" rx="4"/></g></svg></button></div>
-<div class="art">
+<div class="art"><div id="orbit" aria-hidden="true"></div>
 
 <button id="pet" aria-label="摸摸小牛" title="摸摸小牛"><svg class="waves" viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M49 23Q41 30 49 37"/><path d="M38 15Q22 30 38 45"/><path d="M26 7Q2 30 26 53"/></svg><img id="cow" src="8.webp" alt="小牛 · 我在听" draggable="false"></button><span id="speech" role="status"></span></div>
 </section>
@@ -28,5 +28,5 @@
 <button id="surface" aria-label="轻触或滑动声波开始播放"><canvas aria-hidden="true"></canvas><span id="tip"></span></button></section>
 <footer><button data-i="edit" onclick="record()">记下此刻的耳鸣</button><button onclick="chat()" data-i="chat">和小牛聊聊</button></footer>
 </main>
-<dialog id="modal"><button class="close" onclick="modal.close()" aria-label="关闭">×</button><div id="content"></div></dialog>
-<script src="app.js?v=listen13"></script></html>
+<dialog id="modal"><div id="grip" aria-hidden="true"></div><button class="close" onclick="modal.close()" aria-label="关闭">×</button><div id="content"></div></dialog>
+<script src="app.js?v=orbit14"></script></html>
