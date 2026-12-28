@@ -282,3 +282,16 @@ dialog{color:var(--ink)}
 @media(min-width:801px){
  dialog:has(.catalog) .close,dialog:has(#calendar) .close{top:4px;right:6px}
 }
+#label{height:36px;line-height:36px;font-size:clamp(19px,3.05svh,30px);letter-spacing:.035em}
+#credit{height:26px;line-height:20px;color:#fff2c9;letter-spacing:.05em;font-size:13px}
+.sourceButton{font-size:13px;color:var(--blue);min-height:34px}
+.trackName small{display:block}
+@media(max-width:550px){
+ #label{font-size:clamp(16px,5vw,24px);max-width:96%}
+ #credit{font-size:12px}
+ .track .trackName{font-size:14px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #label{height:26px;line-height:26px;font-size:clamp(14px,2.3vw,20px)}
+ #credit{height:18px;line-height:16px;font-size:11px}
+}

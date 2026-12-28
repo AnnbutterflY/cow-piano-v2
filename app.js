@@ -42,28 +42,74 @@ edit:'M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4',
 pause:'M7 5h2v14H7zm8 0h2v14h-2z'}
 const icon=k=>'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[k]+'"/></svg>'
 document.querySelectorAll('[data-i]').forEach(e=>e.insertAdjacentHTML('afterbegin',icon(e.dataset.i)))
-const $=s=>document.getElementById(s), modal=$('modal'),hint=$('hint'),vol={value:22},pitches=[0,2,4,5,7,9,11,12,14,16]
-const tunes=[
-['月夜牧场','0245 42  1354 21  0247 54  3210    ','0235 47  1356 54  0425 42  3100    '],
-['小星星','0044554 3322110 4433221 4433221 0044554 3322110 '],
-['欢乐颂'],
-['两只老虎','01200120234 234 454320454320040 040 '],
-['云朵散步','420 124 532 235 674 542 310 0   ','457 542 532 123 457 542 310 0   '],
-['晚风来信','754 245 643 134 532 024 321 0   ','754 257 643 135 532 054 321 0   ']]
+const $=s=>document.getElementById(s), modal=$('modal'),hint=$('hint'),vol={value:22}
+const library=[
+ {"composer":"巴赫","title":"C大调前奏曲","work":"BWV 846","mood":0,"scene":6,"artist":"Kimiko Ishizaka","type":"钢琴","sec":162.964898,"url":"https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b6/Kimiko_Ishizaka_-_Bach_-_Well-Tempered_Clavier%2C_Book_1_-_01_Prelude_No._1_in_C_major%2C_BWV_846.ogg/Kimiko_Ishizaka_-_Bach_-_Well-Tempered_Clavier%2C_Book_1_-_01_Prelude_No._1_in_C_major%2C_BWV_846.ogg.mp3","pid":39449821},
+ {"composer":"肖邦","title":"降E大调夜曲","work":"Op.9 №2","mood":1,"scene":1,"artist":"","type":"钢琴","sec":276.608,"url":"https://upload.wikimedia.org/wikipedia/commons/5/50/Nocturne_Op._9_no._2_in_E_flat_major.mp3","pid":67535725},
+ {"composer":"贝多芬","title":"悲怆奏鸣曲 · 如歌的柔板","work":"Op.13 Ⅱ","mood":5,"scene":4,"artist":"","type":"钢琴","sec":298.253061,"url":"https://upload.wikimedia.org/wikipedia/commons/transcoded/6/63/Beethoven%2C_Sonata_No._8_in_C_Minor_Pathetique%2C_Op._13_-_II._Adagio_cantabile.ogg/Beethoven%2C_Sonata_No._8_in_C_Minor_Pathetique%2C_Op._13_-_II._Adagio_cantabile.ogg.mp3","pid":22303637},
+ {"composer":"勃拉姆斯","title":"第三交响曲 · 小快板","work":"Op.90 Ⅲ","mood":4,"scene":5,"artist":"Musopen Symphony Orchestra","type":"管弦乐","sec":370.037551,"url":"https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b9/Brahms%2C_Symphony_No._3_in_F_Major%2C_Op._90_-_III._Poco_allegretto.ogg/Brahms%2C_Symphony_No._3_in_F_Major%2C_Op._90_-_III._Poco_allegretto.ogg.mp3","pid":22218160},
+ {"composer":"肖邦","title":"雨滴前奏曲","work":"Op.28 №15","mood":0,"scene":8,"artist":"","type":"钢琴","sec":295.237417,"url":"https://upload.wikimedia.org/wikipedia/commons/f/fc/Prelude_Op._28_no._15.mp3","pid":67535672},
+ {"composer":"格里格","title":"安妮特拉之舞","work":"Op.46 Ⅲ","mood":2,"scene":7,"artist":"Musopen Symphony Orchestra","type":"管弦乐","sec":239.694671,"url":"https://upload.wikimedia.org/wikipedia/commons/transcoded/2/25/Grieg%2C_Peer_Gynt_Suite_No._1%2C_Op._46_-_III._Anitra%27s_Dance.ogg/Grieg%2C_Peer_Gynt_Suite_No._1%2C_Op._46_-_III._Anitra%27s_Dance.ogg.mp3","pid":22258713},
+ {"composer":"巴赫","title":"哥德堡变奏曲 · 咏叹调","work":"BWV 988","mood":5,"scene":0,"artist":"","type":"钢琴","sec":287.098776,"url":"https://upload.wikimedia.org/wikipedia/commons/transcoded/a/af/Bach%2C_Goldberg_Variations%2C_Aria_%28Musopen_version%29.ogg/Bach%2C_Goldberg_Variations%2C_Aria_%28Musopen_version%29.ogg.mp3","pid":22306742},
+ {"composer":"斯美塔那","title":"沃尔塔瓦河","work":"我的祖国 Ⅱ","mood":1,"scene":4,"artist":"Musopen Symphony Orchestra","type":"管弦乐","sec":770.905351,"url":"https://upload.wikimedia.org/wikipedia/commons/transcoded/3/39/Smetana%2C_M%C3%A1_vlast_-_Vltava_-_The_Moldau.ogg/Smetana%2C_M%C3%A1_vlast_-_Vltava_-_The_Moldau.ogg.mp3","pid":22276679},
+ {"composer":"肖邦","title":"幻想即兴曲","work":"Op.66","mood":3,"scene":6,"artist":"","type":"钢琴","sec":326.887083,"url":"https://upload.wikimedia.org/wikipedia/commons/2/2b/Fantaisie_Impromptu_Op._66.mp3","pid":67535646},
+ {"composer":"莫扎特","title":"费加罗的婚礼 · 序曲","work":"K.492","mood":3,"scene":2,"artist":"","type":"管弦乐","sec":239.973878,"url":"https://upload.wikimedia.org/wikipedia/commons/transcoded/e/e2/Mozart%2C_The_Marriage_of_Figaro_%28overture%29.ogg/Mozart%2C_The_Marriage_of_Figaro_%28overture%29.ogg.mp3","pid":22278729},
+ {"composer":"肖邦","title":"降B小调夜曲","work":"Op.9 №1","mood":4,"scene":8,"artist":"Vadim Chaimovich","type":"钢琴","sec":396.682449,"url":"https://upload.wikimedia.org/wikipedia/commons/transcoded/b/bf/Chopin%2C_Nocturne_No._1_in_B_Flat_Minor%2C_Op._9.ogg/Chopin%2C_Nocturne_No._1_in_B_Flat_Minor%2C_Op._9.ogg.mp3","pid":25378663},
+ {"composer":"巴赫","title":"降E大调前奏曲","work":"BWV 852","mood":5,"scene":0,"artist":"Kimiko Ishizaka","type":"钢琴","sec":213.694694,"url":"https://upload.wikimedia.org/wikipedia/commons/transcoded/a/aa/Kimiko_Ishizaka_-_Bach_-_Well-Tempered_Clavier%2C_Book_1_-_13_Prelude_No._7_in_E-flat_major%2C_BWV_852.ogg/Kimiko_Ishizaka_-_Bach_-_Well-Tempered_Clavier%2C_Book_1_-_13_Prelude_No._7_in_E-flat_major%2C_BWV_852.ogg.mp3","pid":39464921},
+ {"composer":"肖邦","title":"A小调圆舞曲","work":"Op.34 №2","mood":4,"scene":5,"artist":"","type":"钢琴","sec":303.090354,"url":"https://upload.wikimedia.org/wikipedia/commons/9/95/WaltzOp.34No.2InAMinor.mp3","pid":67535634},
+ {"composer":"勃拉姆斯","title":"第一交响曲 · 持续的行板","work":"Op.68 Ⅱ","mood":0,"scene":1,"artist":"Musopen Symphony Orchestra","type":"管弦乐","sec":517.289796,"url":"https://upload.wikimedia.org/wikipedia/commons/transcoded/1/1f/Brahms%2C_Symphony_No._1_in_C_Minor%2C_Op._68_-_II._Andante_sostenuto.ogg/Brahms%2C_Symphony_No._1_in_C_Minor%2C_Op._68_-_II._Andante_sostenuto.ogg.mp3","pid":22225651},
+ {"composer":"肖邦","title":"降D大调圆舞曲","work":"Op.70 №3","mood":1,"scene":7,"artist":"","type":"钢琴","sec":170.719188,"url":"https://upload.wikimedia.org/wikipedia/commons/d/d0/Waltz_Op._70_no._3_in_D_flat_major.mp3","pid":67535628},
+ {"composer":"门德尔松","title":"意大利交响曲 · 流动的行板","work":"Op.90 Ⅱ","mood":0,"scene":4,"artist":"Musopen Symphony Orchestra","type":"管弦乐","sec":347.94,"url":"https://upload.wikimedia.org/wikipedia/commons/transcoded/9/9f/Mendelssohn%2C_Symphony_No._4_in_A_Major%2C_Op._90_%27Italian%27_-_II._Andante_con_moto.ogg/Mendelssohn%2C_Symphony_No._4_in_A_Major%2C_Op._90_%27Italian%27_-_II._Andante_con_moto.ogg.mp3","pid":22274909},
+ {"composer":"巴赫","title":"G大调赋格","work":"BWV 860","mood":2,"scene":6,"artist":"Kimiko Ishizaka","type":"钢琴","sec":156.303673,"url":"https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d0/Kimiko_Ishizaka_-_Bach_-_Well-Tempered_Clavier%2C_Book_1_-_30_Fugue_No._15_in_G_major%2C_BWV_860.ogg/Kimiko_Ishizaka_-_Bach_-_Well-Tempered_Clavier%2C_Book_1_-_30_Fugue_No._15_in_G_major%2C_BWV_860.ogg.mp3","pid":39464939},
+ {"composer":"肖邦","title":"F大调夜曲","work":"Op.15 №1","mood":1,"scene":1,"artist":"","type":"钢琴","sec":305.500023,"url":"https://upload.wikimedia.org/wikipedia/commons/1/13/Nocturne_Op._15_no._1_In_F_major.mp3","pid":67535727},
+ {"composer":"格里格","title":"奥塞之死","work":"Op.46 Ⅱ","mood":4,"scene":8,"artist":"Musopen Symphony Orchestra","type":"管弦乐","sec":273.753107,"url":"https://upload.wikimedia.org/wikipedia/commons/transcoded/2/26/Peer_Gynt_Suite_No._1%2C_Op._46_-_II._Aase%27s_Death.ogg/Peer_Gynt_Suite_No._1%2C_Op._46_-_II._Aase%27s_Death.ogg.mp3","pid":22203836},
+ {"composer":"肖邦","title":"大提琴奏鸣曲 · 广板","work":"Op.65 Ⅲ","mood":0,"scene":5,"artist":"","type":"钢琴与大提琴","sec":218.873492,"url":"https://upload.wikimedia.org/wikipedia/commons/6/6f/Sonata_for_Piano_and_Cello_in_G_Minor%2C_Op._65_-_III._Largo.mp3","pid":67535706},
+ {"composer":"肖邦","title":"降E大调华丽大圆舞曲","work":"Op.18","mood":3,"scene":7,"artist":"","type":"钢琴","sec":319.405208,"url":"https://upload.wikimedia.org/wikipedia/commons/7/77/Grande_Valse_Brilliante_Op.18_In_E_flat_major.mp3","pid":67535656},
+ {"composer":"莫扎特","title":"魔笛 · 序曲","work":"K.620","mood":3,"scene":2,"artist":"","type":"管弦乐","sec":399.399184,"url":"https://upload.wikimedia.org/wikipedia/commons/transcoded/0/08/Mozart_-_Magic_Flute_Overture.ogg/Mozart_-_Magic_Flute_Overture.ogg.mp3","pid":22279237},
+ {"composer":"巴赫","title":"升C小调前奏曲","work":"BWV 849","mood":4,"scene":6,"artist":"Kimiko Ishizaka","type":"钢琴","sec":178.324898,"url":"https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f9/Kimiko_Ishizaka_-_Bach_-_Well-Tempered_Clavier%2C_Book_1_-_07_Prelude_No._4_in_C-sharp_minor%2C_BWV_849.ogg/Kimiko_Ishizaka_-_Bach_-_Well-Tempered_Clavier%2C_Book_1_-_07_Prelude_No._4_in_C-sharp_minor%2C_BWV_849.ogg.mp3","pid":39464913},
+ {"composer":"肖邦","title":"升F大调前奏曲","work":"Op.28 №13","mood":5,"scene":4,"artist":"","type":"钢琴","sec":166.784,"url":"https://upload.wikimedia.org/wikipedia/commons/b/b5/Prelude_Op._28_no._13.mp3","pid":67535670},
+ {"composer":"勃拉姆斯","title":"第一交响曲 · 优雅的小快板","work":"Op.68 Ⅲ","mood":2,"scene":0,"artist":"Musopen Symphony Orchestra","type":"管弦乐","sec":295.04,"url":"https://upload.wikimedia.org/wikipedia/commons/transcoded/9/99/Brahms%2C_Symphony_No._1_in_C_Minor%2C_Op._68_-_III._Un_poco_allegretto_e_grazioso.ogg/Brahms%2C_Symphony_No._1_in_C_Minor%2C_Op._68_-_III._Un_poco_allegretto_e_grazioso.ogg.mp3","pid":22225720},
+ {"composer":"肖邦","title":"升C小调夜曲","work":"B.49","mood":4,"scene":1,"artist":"","type":"钢琴","sec":238.936984,"url":"https://upload.wikimedia.org/wikipedia/commons/c/cf/Nocturne_B._49_in_C_sharp_minor_%27Lento_con_gran_espressione%27_%281%29.mp3","pid":67535714},
+ {"composer":"巴赫","title":"降E小调前奏曲","work":"BWV 853","mood":0,"scene":8,"artist":"Kimiko Ishizaka","type":"钢琴","sec":238.171429,"url":"https://upload.wikimedia.org/wikipedia/commons/transcoded/3/35/Kimiko_Ishizaka_-_Bach_-_Well-Tempered_Clavier%2C_Book_1_-_15_Prelude_No._8_in_E-flat_minor%2C_BWV_853.ogg/Kimiko_Ishizaka_-_Bach_-_Well-Tempered_Clavier%2C_Book_1_-_15_Prelude_No._8_in_E-flat_minor%2C_BWV_853.ogg.mp3","pid":39464924},
+ {"composer":"勃拉姆斯","title":"第二交响曲 · 优雅的小快板","work":"Op.73 Ⅲ","mood":2,"scene":3,"artist":"Musopen Symphony Orchestra","type":"管弦乐","sec":302.92898,"url":"https://upload.wikimedia.org/wikipedia/commons/transcoded/8/83/Brahms%2C_Symphony_No._2_in_D_Major%2C_Op._73_-_III._Allegretto_Grazioso.ogg/Brahms%2C_Symphony_No._2_in_D_Major%2C_Op._73_-_III._Allegretto_Grazioso.ogg.mp3","pid":22226745},
+ {"composer":"肖邦","title":"降A大调前奏曲","work":"Op.28 №17","mood":1,"scene":0,"artist":"","type":"钢琴","sec":179.701333,"url":"https://upload.wikimedia.org/wikipedia/commons/a/a6/Prelude_Op._28_no._17.mp3","pid":67535679},
+ {"composer":"肖邦","title":"第一即兴曲","work":"Op.29","mood":2,"scene":7,"artist":"","type":"钢琴","sec":280.060354,"url":"https://upload.wikimedia.org/wikipedia/commons/9/9a/Impromptu_no._1_-_Op._29.mp3","pid":67535654},
+ {"composer":"门德尔松","title":"意大利交响曲 · 中速乐章","work":"Op.90 Ⅲ","mood":1,"scene":5,"artist":"Musopen Symphony Orchestra","type":"管弦乐","sec":425.70449,"url":"https://upload.wikimedia.org/wikipedia/commons/transcoded/3/3f/Mendelssohn%2C_Symphony_No._4_in_A_Major%2C_Op._90_%27Italian%27_-_III._Con_moto_moderato.ogg/Mendelssohn%2C_Symphony_No._4_in_A_Major%2C_Op._90_%27Italian%27_-_III._Con_moto_moderato.ogg.mp3","pid":22274966},
+ {"composer":"巴赫","title":"F小调前奏曲","work":"BWV 857","mood":0,"scene":1,"artist":"Kimiko Ishizaka","type":"钢琴","sec":173.004671,"url":"https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f3/Kimiko_Ishizaka_-_Bach_-_Well-Tempered_Clavier%2C_Book_1_-_23_Prelude_No._12_in_F_minor%2C_BWV_857.ogg/Kimiko_Ishizaka_-_Bach_-_Well-Tempered_Clavier%2C_Book_1_-_23_Prelude_No._12_in_F_minor%2C_BWV_857.ogg.mp3","pid":39464932},
+ {"composer":"肖邦","title":"F小调夜曲","work":"Op.55 №1","mood":4,"scene":8,"artist":"","type":"钢琴","sec":316.625011,"url":"https://upload.wikimedia.org/wikipedia/commons/4/45/Nocturne_Op._55_no._1_in_F_minor.mp3","pid":67535735},
+ {"composer":"勃拉姆斯","title":"第三交响曲 · 行板","work":"Op.90 Ⅱ","mood":5,"scene":4,"artist":"Musopen Symphony Orchestra","type":"管弦乐","sec":486.595918,"url":"https://upload.wikimedia.org/wikipedia/commons/transcoded/2/2a/Brahms%2C_Symphony_No._3_in_F_Major%2C_Op._90_-_II._Andante.ogg/Brahms%2C_Symphony_No._3_in_F_Major%2C_Op._90_-_II._Andante.ogg.mp3","pid":22218659},
+ {"composer":"肖邦","title":"降A大调圆舞曲","work":"Op.64 №3","mood":2,"scene":3,"artist":"","type":"钢琴","sec":184.142698,"url":"https://upload.wikimedia.org/wikipedia/commons/f/f4/Waltz_no.8_-_Op.64_no.3_Ab-major.mp3","pid":67535740},
+ {"composer":"巴赫","title":"升C大调赋格","work":"BWV 848","mood":3,"scene":6,"artist":"Kimiko Ishizaka","type":"钢琴","sec":155.102041,"url":"https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b7/Kimiko_Ishizaka_-_Bach_-_Well-Tempered_Clavier%2C_Book_1_-_06_Fugue_No._3_in_C-sharp_major%2C_BWV_848.ogg/Kimiko_Ishizaka_-_Bach_-_Well-Tempered_Clavier%2C_Book_1_-_06_Fugue_No._3_in_C-sharp_major%2C_BWV_848.ogg.mp3","pid":39464912},
+ {"composer":"肖邦","title":"降E大调夜曲","work":"Op.55 №2","mood":5,"scene":1,"artist":"","type":"钢琴","sec":309.943923,"url":"https://upload.wikimedia.org/wikipedia/commons/2/23/Nocturne_Op._55_no._2_in_E_flat_major.mp3","pid":67535736},
+ {"composer":"勃拉姆斯","title":"第四交响曲 · 中庸的行板","work":"Op.98 Ⅱ","mood":0,"scene":5,"artist":"Musopen Symphony Orchestra","type":"管弦乐","sec":674.233469,"url":"https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a1/Brahms%2C_Symphony_No._4_in_E_Minor%2C_Op._98_-_II._Andante_Moderato.ogg/Brahms%2C_Symphony_No._4_in_E_Minor%2C_Op._98_-_II._Andante_Moderato.ogg.mp3","pid":22221747},
+ {"composer":"肖邦","title":"降A大调玛祖卡","work":"Op.17 №3","mood":1,"scene":7,"artist":"","type":"钢琴","sec":246.716961,"url":"https://upload.wikimedia.org/wikipedia/commons/8/8d/Mazurka_Op._17_no._3_in_A_flat_major.mp3","pid":67535677},
+ {"composer":"贝多芬","title":"悲怆奏鸣曲 · 回旋曲","work":"Op.13 Ⅲ","mood":2,"scene":6,"artist":"","type":"钢琴","sec":275.239184,"url":"https://upload.wikimedia.org/wikipedia/commons/transcoded/8/87/Beethoven%2C_Sonata_No._8_in_C_Minor_Pathetique%2C_Op._13_-_III._Rondo_-_Allegro.ogg/Beethoven%2C_Sonata_No._8_in_C_Minor_Pathetique%2C_Op._13_-_III._Rondo_-_Allegro.ogg.mp3","pid":22303694},
+ {"composer":"巴赫","title":"升F小调赋格","work":"BWV 859","mood":4,"scene":0,"artist":"Kimiko Ishizaka","type":"钢琴","sec":196.322018,"url":"https://upload.wikimedia.org/wikipedia/commons/transcoded/0/0d/Kimiko_Ishizaka_-_Bach_-_Well-Tempered_Clavier%2C_Book_1_-_28_Fugue_No._14_in_F-sharp_minor%2C_BWV_859.ogg/Kimiko_Ishizaka_-_Bach_-_Well-Tempered_Clavier%2C_Book_1_-_28_Fugue_No._14_in_F-sharp_minor%2C_BWV_859.ogg.mp3","pid":39464938},
+ {"composer":"门德尔松","title":"意大利交响曲 · 活泼的快板","work":"Op.90 Ⅰ","mood":3,"scene":2,"artist":"Musopen Symphony Orchestra","type":"管弦乐","sec":463.085714,"url":"https://upload.wikimedia.org/wikipedia/commons/transcoded/6/67/Mendelssohn%2C_Symphony_No._4_in_A_Major%2C_Op._90_%27Italian%27_-_I._Allegro_vivace.ogg/Mendelssohn%2C_Symphony_No._4_in_A_Major%2C_Op._90_%27Italian%27_-_I._Allegro_vivace.ogg.mp3","pid":22274857},
+ {"composer":"肖邦","title":"E大调夜曲","work":"Op.62 №2","mood":5,"scene":1,"artist":"","type":"钢琴","sec":339.532925,"url":"https://upload.wikimedia.org/wikipedia/commons/7/77/Nocturne_Op._62_no._2_in_E_major.mp3","pid":67535741},
+ {"composer":"勃拉姆斯","title":"第二交响曲 · 柔板","work":"Op.73 Ⅱ","mood":0,"scene":8,"artist":"Musopen Symphony Orchestra","type":"管弦乐","sec":556.292018,"url":"https://upload.wikimedia.org/wikipedia/commons/transcoded/7/77/Brahms%2C_Symphony_No._2_in_D_Major%2C_Op._73_-_II._Adagio_non_troppo.ogg/Brahms%2C_Symphony_No._2_in_D_Major%2C_Op._73_-_II._Adagio_non_troppo.ogg.mp3","pid":22226659},
+ {"composer":"肖邦","title":"E小调圆舞曲","work":"B.56","mood":2,"scene":7,"artist":"","type":"钢琴","sec":175.777813,"url":"https://upload.wikimedia.org/wikipedia/commons/b/b5/WaltzB.56InEMinor.mp3","pid":67535630},
+ {"composer":"巴赫","title":"升C小调赋格","work":"BWV 849","mood":0,"scene":6,"artist":"Kimiko Ishizaka","type":"钢琴","sec":160.770612,"url":"https://upload.wikimedia.org/wikipedia/commons/transcoded/2/21/Kimiko_Ishizaka_-_Bach_-_Well-Tempered_Clavier%2C_Book_1_-_08_Fugue_No._4_in_C-sharp_minor%2C_BWV_849.ogg/Kimiko_Ishizaka_-_Bach_-_Well-Tempered_Clavier%2C_Book_1_-_08_Fugue_No._4_in_C-sharp_minor%2C_BWV_849.ogg.mp3","pid":39464914},
+ {"composer":"肖邦","title":"E小调夜曲","work":"Op.72 №1","mood":4,"scene":5,"artist":"","type":"钢琴","sec":272.656236,"url":"https://upload.wikimedia.org/wikipedia/commons/0/0d/NocturneOp.72No.1InEMinor.mp3","pid":67535744},
+ {"composer":"门德尔松","title":"意大利交响曲 · 萨尔塔雷洛","work":"Op.90 Ⅳ","mood":3,"scene":3,"artist":"Musopen Symphony Orchestra","type":"管弦乐","sec":367.570045,"url":"https://upload.wikimedia.org/wikipedia/commons/transcoded/1/1d/Mendelssohn%2C_Symphony_No._4_in_A_Major%2C_Op._90_%27Italian%27_-_IV._Saltarello_%28Presto%29.ogg/Mendelssohn%2C_Symphony_No._4_in_A_Major%2C_Op._90_%27Italian%27_-_IV._Saltarello_%28Presto%29.ogg.mp3","pid":22275037},
+ {"composer":"肖邦","title":"第二即兴曲","work":"Op.36","mood":1,"scene":4,"artist":"","type":"钢琴","sec":367.605875,"url":"https://upload.wikimedia.org/wikipedia/commons/1/1e/Impromptu_no._2_-_Op._36.mp3","pid":67535661},
+ {"composer":"巴赫","title":"B小调前奏曲","work":"BWV 869","mood":5,"scene":0,"artist":"Kimiko Ishizaka","type":"钢琴","sec":148.127347,"url":"https://upload.wikimedia.org/wikipedia/commons/transcoded/2/2e/Kimiko_Ishizaka_-_Bach_-_Well-Tempered_Clavier%2C_Book_1_-_47_Prelude_No._24_in_B_minor%2C_BWV_869.ogg/Kimiko_Ishizaka_-_Bach_-_Well-Tempered_Clavier%2C_Book_1_-_47_Prelude_No._24_in_B_minor%2C_BWV_869.ogg.mp3","pid":39464958}
+]
 let saved=true
 function read(k,f){try{return JSON.parse(localStorage.getItem('moo-'+k))??f}catch{return f}}
 function save(k,v){try{localStorage.setItem('moo-'+k,JSON.stringify(v))}catch{saved=false}}
-let song=read('song',1),prefs=read('prefs',{soft:true,bed:false,speed:1,time:0,lower:false}),log=read('log',[]),dark=read('night',false)
+let song=read('classical-song',0),prefs=read('prefs',{soft:true,bed:false,speed:1,time:0,lower:false}),log=read('log',[]),dark=read('night',false)
 if(prefs.time===1)prefs.time=0
 let imported=null,activeMidi=false,originTime=0,rate=1,groupBus
 const full=()=>prefs.solo!==1
-let mode='',pos=0,timer,end=0,ctx,bus,voices=new Set()
+let mode='',timer,end=0,ctx,bus,voices=new Set()
 function audio(){
  if(!ctx){ctx=new AudioContext();bus=ctx.createGain();bus.connect(ctx.destination);volume()}
  if(ctx.state==='suspended')ctx.resume()
 }
 function volume(){
  const v=+vol.value
+ if(local)player.volume=v/100*(end?Math.max(0,Math.min(1,(end-Date.now())/8000)):1)
  if(bus)bus.gain.setTargetAtTime(v/100*(end?Math.max(0,Math.min(1,(end-Date.now())/8000)):1),ctx.currentTime,.015)
 }
 const cowNames=['弹琴','听歌','跳过星星','月亮摇篮','收到','好耶','抱抱','没电了','我在听','晚安']
@@ -100,17 +146,10 @@ $('pet').onclick=()=>{
  showCow([6,2,5,4,8][petCount++%5],2600)
  ripple(.5,.5)
 }
-function note(n,pad=false,back=0){
- audio()
- const t=ctx.currentTime,f=261.626*Math.pow(2,(n-(prefs.lower?12:0))/12)
- for(const [h,a] of pad?[[1,.056],[1.5,.032]]:[[1,.31],[2,.103],[3,.046],[4,.018],[5,.009]]){
- const o=ctx.createOscillator(),g=ctx.createGain(),dur=pad?4.7:2.4
- o.frequency.value=f*h;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a*(back||1),t+(pad?.65:prefs.soft?.045:.008));g.gain.exponentialRampToValueAtTime(.00001,t+dur/Math.sqrt(h))
- o.connect(g).connect(bus);o.start();o.stop(t+dur);voices.add(o);o.onended=()=>voices.delete(o)
- }
- if(!pad&&!back)beatAt=performance.now()
-}
 function stop(){
+ request++
+ player.onended=player.onerror=null
+ player.pause()
  if(activeMidi&&mode==='listen'&&ctx)imported.offset=Math.max(0,(ctx.currentTime-originTime)*rate)
 
  if(groupBus){groupBus.disconnect();groupBus=null}
@@ -124,6 +163,7 @@ function paint(){
  $('label').replaceChildren()
  const title=document.createElement('span')
  title.textContent=activeMidi?imported.name:tunes[song][0]
+ $('credit').textContent=activeMidi?'本地 MIDI':credits[song]+' · '+library[song].type
  $('label').append(title)
  nowInfo()
  $('tip').textContent=mode==='listen'?'':mode==='pause'?'轻触或滑动声波，继续听':'轻触星空，开始听'
@@ -136,277 +176,87 @@ function home(){
  stop();mode='';paint()
 }
 function togglePlay(){if(!mode&&!activeMidi)selected(song);mode==='listen'?pause():listen(mode==='pause')}
+const player=new Audio()
+player.preload='none'
+const local=location.protocol==='file:'
+let source,analyser,meterData,request=0,loaded=-1,usingMirror=false
+const moods=['平静','温暖','轻快','愉悦','思念','放松']
+const tunes=library.map(t=>[t.title])
+const order=library.map((_,i)=>i)
+const credits=library.map(t=>t.composer+' · '+t.work)
+function duration(i){
+ const seconds=Math.floor(library[i].sec/prefs.speed)
+ return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
+}
+function connectPlayer(){
+ if(source||local)return
+ player.crossOrigin='anonymous'
+ source=ctx.createMediaElementSource(player)
+ analyser=ctx.createAnalyser();analyser.fftSize=256
+ meterData=new Uint8Array(analyser.frequencyBinCount)
+ source.connect(analyser).connect(bus)
+}
+function signal(){
+ if(!analyser||player.paused)return 0
+ analyser.getByteFrequencyData(meterData)
+ let sum=0
+ for(let i=0;i<16;i++)sum+=meterData[i]
+ return Math.min(1,sum/2100)
+}
 function listen(resume=false){
- stop();audio();mode='listen';if(!resume)pos=0
+ stop()
+ if(activeMidi||!local)audio()
+ mode='listen'
  if(prefs.time)end=Date.now()+prefs.time*60000
  paint()
  if(activeMidi)return midiStart(resume)
- deadline=performance.now();tick()
-}
-// Each cell is an eighth note. MIDI pitch, with grouped attacks for chords.
-// J.-B. Weckerlin, Chansons et rondes enfantines (1885), pp. 2, 85.
-// https://tof.kan.bzh/docs/TO-F-Pdf/TO-F-Ouvrages/Weckerlin-Rondes-Enfantines.pdf
-const bars=(...rows)=>rows.flatMap(r=>r.split('|').flatMap(m=>m.split(' ').map(c=>c==='-'?[]:c.split('+').map(Number))))
-const starA='65 - 65 -|72 - 72 -|74 - 74 -|72 - - -|70 - 70 -|69 - 69 -|67 - 67 -|65 - - -'
-const starB='72 - 72 -|70 - 70 -|69 - 69 -|67 - 67 -'
-const star={ms:245,lead:bars(starA,starB,starB,starA),
- left:bars('- 53 57 60|- 57 60 65|- 58 62 65|- 57 60 65|- 55 60 64|- 53 57 60|58 - 55 -|53+57 - - -',
- '- 65 62 60|- 67 64 60|- 65 60 57|- 60 64 60',
- '- 65 62 60|- 67 64 60|- 65 60 57|- 60 64 60',
- '- - 72 -|62+65 - 62+65 -|58+66 - 58+67 -|60+65 - - -|60+65 - 62+65 -|60+64 - 60+64 -|57+60 - 57+60 -|53+57 - - -'),
- inner:bars('- - - -|- - - -|- - - -|- - - -|- - - -|- - - -|- - 64 -|- - - -',
- ...Array(3).fill('- - - -|- - - -|- - - -|- - - -'),
- '64 - 63 -|62 - 62 -|60 - - -|- - - -') }
-const fr='65 - 67 -|69 - 65 -|65 - 67 -|69 - 65 -|69 - 70 -|72 - - -|69 - 70 -|72 - - -|72 74 72 70|69 - 65 -|72 74 72 70|69 - 65 -|65 - 60 -|65 - - -|65 - 60 -|65 - - -'
-const tiger={ms:225,lead:bars(fr,'69 72 70 67|69 72 77 -|69 72 70 67|69 - - -'),
- echo:bars('- - - -|- - - -|- - - -|- - - -',fr),
- left:bars('53 - 60 -|65 - - -|53 - 60 -|65 - - -|53 - 55 -|57 - 53 -|53 - 55 -|57 - 53 -',
- '41+53 - 43+55 -|45+57 - - -|41+53 - 43+55 -|45+57 - - -',
- '41 48 55 48|41 48 57 48|41 48 55 48|41 48 57 48|41 48 55 48|41 48 53 48|41 48 55 48|41 48 53 -'),
- inner:bars('- - - -|- - - -|- - - -|- - - -|65 - 67 -|65 - - -|65 - 67 -|65 - - -',
- '60+65+69 - 60+64+69 -|60+65 - - -|60+65+69 - 60+64+69 -|60+65 - - -',
- '60+69+72 - 64+70+72 -|60+69+72 - - -|60+69+72 - 64+70+72 -|60+69+72 - - -',
- '60 - 64 -|60 - 69 -|60 - 64 -|60 - 60 -')}
-// Beethoven, Symphony 9 op.125 (1824), finale mm.165–188.
-// Piano reduction of the theme and lower voices, transposed D to G.
-const A='66 - - - 67 - 69 -|69 - 67 - 66 - 64 -|62 - 62 - 64 - 66 -'
-const B='64 - - 64 66 - 62 -|64 - 66 67 66 - 62 -|64 - 66 67 66 - 64 -|62 - 64 - 57 - 66 -|66 - - - 67 - 69 -|69 - 67 - 66 - 64 -|62 - 62 - 64 - 66 -|64 - - 62 62 - - -'
-const bass='50 - - - 52 - 54 -|54 - 52 - 50 - 45 -|50 - 50 - 49 - 50 -'
-const bridge='50 - - - 50 - 49 -|50 - 50 - 49 - 50 -|50 - 52 54 59 - 57 -|57 - 54 - 57 - 59 -|59 - 50 - 52 - 54 -|54 - 52 - 50 - 45 -|50 - 50 - 49 - 50 -|45 - - 50 50 - - -'
-const joy={ms:245,lead:bars(A,'66 - - 64 64 - - -',A,'64 - - 62 62 - - -',B,B),
- left:bars(bass,'52 - - 45 45 - - -',bass,'45 - - 50 50 - - -',bridge,bridge)}
-for(const lane of [joy.lead,joy.left])for(const chord of lane)if(chord.length)chord[0]+=5
-// J.S. Bach, Das Wohltemperierte Clavier I (1722), BWV 846, Praeludium, mm.1–35.
-// Public domain transcription: Mutopia, wtk1-prelude1, Tobias Erbsland.
-const prelude={ms:177,lead:[],left:[],flow:true}
-function attack(n){return n==null?[]:[n]}
-const broken=[
-[60,64,67,72,76],[60,62,69,74,77],[59,62,67,74,77],[60,64,67,72,76],
-[60,64,69,76,81],[60,62,66,69,74],[59,62,67,74,79],[59,60,64,67,72],
-[57,60,64,67,72],[50,57,62,66,72],[55,59,62,67,71],[55,58,64,67,73],
-[53,57,62,69,74],[53,56,62,65,71],[52,55,60,67,72],[52,53,57,60,65],
-[50,53,57,60,65],[43,50,55,59,65],[48,52,55,60,64],[48,55,58,60,64],
-[41,53,57,60,64],[42,48,57,60,63],[44,53,59,60,62],[43,53,55,59,62],
-[43,52,55,60,64],[43,50,55,60,65],[43,50,55,59,65],[43,51,57,60,66],
-[43,52,55,60,67],[43,50,55,60,65],[43,50,55,59,65],[36,48,55,58,64]]
-function phrase(notes){
- notes.forEach((n,i)=>{prelude.lead.push(attack(i<2?null:n));prelude.left.push(attack(i<2?n:null))})
-}
-for(const [a,b,c,d,e] of broken)for(let i=0;i<2;i++)phrase([a,b,c,d,e,c,d,e])
-phrase([36,48,53,57,60,65,60,57,60,57,53,57,53,50,53,50])
-phrase([36,47,67,71,74,77,74,71,74,71,67,71,62,65,64,62])
-prelude.lead.push([72]);prelude.left.push([36,48,64,67])
-for(let i=1;i<16;i++){prelude.lead.push([]);prelude.left.push([])}
-// Christian Petzold, Anna Magdalena Bach's 1725 notebook, Anh.114/115.
-// Public domain scores: Mutopia anna-magdalena-04, anna-magdalena-05, Allen Garvin.
-// Each bar has six eighth-note slots. Underscore sustains a slot.
-function dance(ms,right,bass){
- function expand(line){
- const parts=line.trim().split('|').map(bar=>bar.trim().split(/ +/).map(t=>t==='_'?[]:t.split('+').map(Number)))
- if(parts.length!==32||parts.some(b=>b.length!==6))throw Error('Meter')
- const a=parts.slice(0,16).flat(),b=parts.slice(16).flat()
- return [...a,...a,...b,...b]
+ connectPlayer()
+ if(loaded!==song||player.error){
+  loaded=song
+  usingMirror=false
+  player.src='recordings/'+library[song].pid+'.mp3'
+ }else if(!resume)player.currentTime=0
+ player.playbackRate=prefs.speed
+ player.preservesPitch=true
+ const token=request
+ function start(){
+  volume()
+  player.play().catch(e=>{
+   if(token!==request||mode!=='listen'||e.name==='AbortError')return
+   if(!usingMirror&&e.name!=='NotAllowedError'){mirror();return}
+   failed()
+  })
  }
- return {ms,lead:expand(right),left:expand(bass)}
-}
-const major=dance(260,
-'74 _ 67 69 71 72|74 _ 67 _ 67 _|76 _ 72 74 76 78|79 _ 67 _ 67 _|'+
-'72 _ 74 72 71 69|71 _ 72 71 69 67|66 _ 67 69 71 67|69 _ _ _ _ _|'+
-'74 _ 67 69 71 72|74 _ 67 _ 67 _|76 _ 72 74 76 78|79 _ 67 _ 67 _|'+
-'72 _ 74 72 71 69|71 _ 72 71 69 67|69 _ 71 69 67 66|67 _ _ _ _ _|'+
-'83 _ 79 81 83 79|81 _ 74 76 78 74|79 _ 76 78 79 74|73 _ 71 73 69 _|'+
-'69 71 73 74 76 78|79 _ 78 _ 76 _|78 _ 69 _ 73 _|74 _ _ _ _ _|'+
-'74 _ 67 66 67 _|76 _ 67 66 67 _|74 _ 72 _ 71 _|69 67 66 67 69 _|'+
-'62 64 66 67 69 71|72 _ 71 _ 69 _|71 74 67 _ 66 _|67 _ _ _ _ _',
-'55+59+62 _ _ _ 57 _|59 _ _ _ _ _|60 _ _ _ _ _|59 _ _ _ _ _|'+
-'57 _ _ _ _ _|55 _ _ _ _ _|62 _ 59 _ 55 _|62 _ 50 60 59 57|'+
-'59 _ _ _ 57 _|55 _ 59 _ 55 _|60 _ _ _ _ _|59 _ 60 59 57 55|'+
-'57 _ _ _ 54 _|55 _ _ _ 59 _|60 _ 62 _ 50 _|55 _ _ _ 43 _|'+
-'55 _ _ _ _ _|54 _ _ _ _ _|52 _ 55 _ 52 _|57 _ _ _ 45 _|'+
-'57 _ _ _ _ _|59 _ 62 _ 61 _|62 _ 54 _ 57 _|62 _ 50 _ 60 _|'+
-'59 _ 62 _ 59 _|60 _ 64 _ 60 _|59 _ 57 _ 55 _|62 _ _ _ _ _|'+
-'50 _ _ _ 54 _|52 _ 55 _ 54 _|55 _ 47 _ 50 _|55+59+62 _ 50 _ 43 _')
-const minor=dance(295,
-'82 _ 81 _ 79 _|81 _ 74 _ 74 _|79 _ 67 69 70 72|74 _ _ _ _ _|'+
-'75 _ 77 75 74 72|74 _ 75 74 72 70|72 _ 74 72 70 72|69 _ _ _ _ _|'+
-'82 _ 81 _ 79 _|81 _ 74 _ 74 _|79 _ 67 69 70 72|74 _ _ _ _ _|'+
-'77 _ 79 77 75 74|75 _ 77 75 74 72|74 _ 79 _ 72 _|70 _ _ _ _ _|'+
-'74 _ 70 72 74 76|77 _ 79 _ 81 _|82 _ 79 81 82 79|81 _ 79 81 77 _|'+
-'65 67 69 70 72 74|75 _ 74 _ 72 _|77 _ 70 _ 69 _|70 _ _ _ _ _|'+
-'67 _ 74 72 74 _|67 _ 75 74 75 _|67 74 66 72 67 70|69 _ _ _ _ _|'+
-'63 64 66 67 69 70|72 _ 70 _ 69 _|70 72 74 67 66 _|67 _ _ _ _ _',
-'55 _ _ _ _ _|53 _ _ _ _ _|51 _ _ _ _ _|50 _ 62 60 58 57|'+
-'55+58 _ _ _ 57 _|58 _ _ _ 55 _|57 _ 54 _ 55 _|50 _ 62 60 58 57|'+
-'55 _ _ _ _ _|53 _ _ _ _ _|51 _ _ _ _ _|50 _ 62 60 59 57|'+
-'59+62 _ _ _ 55 _|60 _ 57 _ 53 _|58 _ 51 _ 53+57 _|58+62+65 _ _ _ 46 _|'+
-'58 _ _ _ _ _|57 _ 55 _ 53 _|55 _ 48 _ 46 _|53 _ _ _ _ _|'+
-'57 _ 55 _ 53 _|55 _ 53 _ 51 _|50 _ 51 _ 53 _|46 _ 62 _ 60 _|'+
-'59+62 _ _ _ _ _|60 _ _ _ _ _|58 _ 57 _ 55 _|62 _ 57 55 54 48|'+
-'50 _ _ _ _ _|51 _ 50 _ 46 _|45 _ 46 _ 50 _|55+59+62 _ _ _ 43 _')
-// Subdivide the two sixteenths in bar 31 on both passes.
-minor.ms/=2
-for(const part of ['lead','left'])minor[part]=minor[part].flatMap(chord=>[chord,[]])
-for(const offset of [46*12,62*12]){
- minor.lead.splice(offset,12,[70],[],[72],[74],[67],[],[],[],[66],[],[],[])
-}
-const credits=['巴赫 · BWV 846','佩措尔德 · BWV Anh. 114','佩措尔德 · BWV Anh. 115']
-tunes.push(['C大调前奏曲'],['G大调小步舞曲'],['G小调小步舞曲'])
-const duos=[null,star,joy,tiger,null,null,prelude,major,minor]
-const scores=tunes.map(([name,...parts])=>parts.join(''))
-// Original piano miniatures. Each row gives the mood, pulse, meter, tonic,
-// harmonic pattern and two eight-degree phrases. Degrees are relative to tonic.
-const moods=['平静','温暖','轻快','愉悦','思念','放松']
-const sketches=[
- ['萤火小径',0,68,4,60,0,'0245432154321020'],
- ['晒过的棉被',1,72,3,62,1,'4202456543212024'],
- ['青柠汽水',2,94,4,60,2,'0247542465754202'],
- ['向阳花园',3,96,4,65,3,'4576542024357542'],
- ['旧车站',4,66,3,57,4,'4201234256423102'],
- ['海盐泡沫',5,62,4,62,5,'0142454246754210'],
- ['远山入梦',0,58,3,60,2,'7542021454201240'],
- ['炉边故事',1,69,4,65,3,'2042354245675421'],
- ['林间单车',2,92,3,62,1,'0242457564203520'],
- ['橘子游园会',3,100,4,60,5,'2457542057124542'],
- ['明信片背面',4,70,4,59,0,'5423102346754312'],
- ['绵绵雨',5,64,3,60,4,'2453201254352010'],
- ['一池月色',0,60,4,64,3,'0475420257654201'],
- ['午后的猫',1,74,3,60,0,'2454201465423240'],
- ['风筝越过屋顶',2,88,4,65,4,'0476574254320242'],
- ['糖果列车',3,96,3,62,2,'0245754257642042'],
- ['纸船漂远',4,64,4,57,5,'2543210254675421'],
- ['落在肩头的雪',5,56,4,60,1,'7545242042312102'],
- ['松针上的露珠',0,66,3,62,5,'0214245045432124'],
- ['烤栗子',1,76,4,63,2,'2420543246754320'],
- ['跳格子',2,98,4,62,3,'0242042754245765'],
- ['晴天邮局',3,88,3,60,0,'4202457420546754'],
- ['深蓝站台',4,72,3,60,1,'6542431054201231'],
- ['白帆',5,63,4,65,4,'2457643242102450'],
- ['听竹',0,61,4,62,1,'0242024575424502'],
- ['一盏小灯',1,67,3,65,5,'2045421024576542'],
- ['山雀来访',2,95,3,60,0,'4247542054572042'],
- ['彩虹口袋',3,102,4,62,1,'2454576275420245'],
- ['慢慢走回家',4,68,4,59,2,'2032453201246542'],
- ['浅滩',5,60,3,64,0,'4201245654202420'],
- ['夜航',0,65,4,58,4,'0246542054564210'],
- ['蜂蜜牛奶',1,70,4,60,4,'3254202412457420'],
- ['小溪转了弯',2,90,4,64,5,'0245642475423542'],
- ['草地野餐',3,92,3,65,4,'4257242054320457'],
- ['未寄出的信',4,62,3,57,3,'4321024565423101'],
- ['雾中的岛',5,58,4,62,2,'0457420154204532'],
- ['星河慢慢',0,63,3,65,3,'2457540254210241'],
- ['围巾里的风',1,73,4,62,0,'2024543267542045'],
- ['蒲公英旅行',2,86,3,63,2,'0245756420424572'],
- ['蓝莓圆舞曲',3,94,3,64,5,'4202457456424201'],
- ['窗边的晚安',5,55,4,60,3,'5420241024543210']
-]
-const harmony=['05341040','03253440','01532540','03541240','05234140','03251040']
-const originals=[
- [0,63,4,60,0],[1,61,4,65,1],[3,88,4,62,2],[2,92,4,65,3],[5,63,4,60,4],
- [4,63,4,60,5],[0,68,4,60,6],[2,90,3,67,7],[4,74,3,67,8]
-]
-const library=originals.map(([mood,bpm,meter,key,scene])=>({mood,bpm,meter,key,scene}))
-function compose(row,id){
- const [name,mood,bpm,meter,key,pattern,seed]=row
- const scale=mood===4?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11]
- const pitch=d=>key+12*Math.floor(d/7)+scale[(d%7+7)%7]
- const ms=30000/bpm,beats=meter*2
- const sections=Math.max(8,Math.ceil(151000/(ms*8*beats)))
- const lead=[],left=[],inner=[]
- const rhythms=meter===3?[[0,2,4],[0,3,4],[0,1,2,4],[0,2,5]]:[[0,2,4,6],[0,3,4,6],[0,2,3,5,6],[0,2,4,7]]
- const motif=Array.from(seed,Number)
- const shapes=[[0,4,7,4],[0,7,2,4],[0,4,2,7],[0,2,4,2]]
- for(let section=0;section<sections;section++){
-  const ending=section===sections-1,bridge=section%4===2&&!ending
-  const line=harmony[(pattern+(bridge?2:section%4===1?1:0))%6]
-  for(let bar=0;bar<8;bar++){
-   const root=Number(line[bar]),base=lead.length
-   const rhythm=rhythms[(bar+id+section)%4]
-   const theme=(bridge?8:0)+bar%4*2
-   const degree=n=>motif[(theme+n+(bar>=4?8:0))%16]
-   for(let j=0;j<beats;j++){lead.push([]);left.push([]);inner.push([])}
-   if(ending&&bar===7){
-    lead[base]=[pitch(0)];left[base]=[pitch(-7)];inner[base]=[pitch(-5),pitch(-3)]
-    continue
-   }
-   rhythm.forEach((at,n)=>{
-    let d=degree(n)
-    if(bridge)d=7-d
-    if(section%4===3&&n>0)d+=n%2?1:-1
-    if(section>=4&&!ending&&n>0)d+=motif[(section+bar+n)%16]%3-1
-    if(n===0){
-     // Resolve accented notes to a nearby chord tone.
-     d=[root-3,root-5,root,root+2,root+4,root+7].reduce((a,b)=>Math.abs(a-d)<=Math.abs(b-d)?a:b)
-    }
-    if(bar===7&&n===rhythm.length-1)d=ending?0:2
-    lead[base+at]=[pitch(d)]
-   })
-   const shape=shapes[(pattern+section)%4]
-   for(let b=0;b<meter;b++){
-    if((mood===0||mood===5)&&section%3===0&&b===1)continue
-    left[base+2*b]=[pitch(root-14+shape[b]+(root<3?7:0))]
-   }
-   if(section>0&&(!ending||bar<5)){
-    inner[base+beats-2]=[pitch(root-5)]
-    if(bridge||section%4===3)inner[base+1]=[pitch(root-3)]
-   }
-  }
+ function failed(){
+  if(token!==request)return
+  pause();$('tip').textContent='录音加载失败，轻触重试或切换曲目'
  }
- tunes.push([name]);duos.push({ms,lead,left,inner})
- const worlds=[[0,6,1],[1,5,2],[3,4,7],[2,7,3],[5,8,6],[4,0,8]]
- library.push({mood,bpm,meter,key,scene:worlds[mood][Math.floor(id/6)%3]})
-}
-sketches.forEach(compose)
-const order=[6,7,8,0,1,2,3,4,5,...sketches.map((_,i)=>i+9)]
-const plans=library.map((track,i)=>{
- const piece=duos[i],length=piece?piece.lead.length:scores[i].length,ms=piece?piece.ms:480
- const passes=Math.ceil(150000/(length*ms))
- return {ms,length,passes,total:length*passes}
-})
-function duration(i){
- const seconds=Math.floor(plans[i].total*plans[i].ms/(1000*prefs.speed))
- return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
-}
-function variation(){
- const pass=Math.floor(pos/plans[song].length)
- return pass===plans[song].passes-1?0:[0,-2,2,-5,0,3,-3,2][pass%8]
+ function mirror(){
+  if(token!==request||usingMirror)return
+  usingMirror=true
+  const at=player.currentTime
+  player.src=library[song].url
+  if(at)player.currentTime=at
+  player.playbackRate=prefs.speed
+  start()
+ }
+ player.onerror=()=>{if(player.error&&token===request)usingMirror?failed():mirror()}
+ player.onended=()=>{
+  if(token!==request)return
+  if(end&&Date.now()<end){player.currentTime=0;start();return}
+  home();showCow(5,1800)
+ }
+ function monitor(){
+  if(token!==request)return
+  if(end&&Date.now()>=end){home();return}
+  volume()
+  const status=player.readyState<3?'正在加载录音…':end?'剩余 '+Math.ceil((end-Date.now())/60000)+' 分钟':''
+  if(hint.textContent!==status)hint.textContent=status
+  timer=setTimeout(monitor,300)
+ }
+ start();monitor()
 }
 
-let deadline=0
-function ensemble(piece){
- const shift=variation(),i=pos++%piece.lead.length,ms=piece.ms/prefs.speed
- const lead=piece.lead[i][0]
- if(lead!=null)note(lead-60+shift)
- if(full()){
-  const struck=new Set([lead])
-  for(const lane of [piece.echo,piece.inner,piece.left]){
-   if(!lane)continue
-   for(const n of lane[i]){
-    if(struck.has(n))continue
-    struck.add(n)
-    note(n-60+shift,false,piece.flow ? .7 : lane===piece.echo ? .58 : .46)
-   }
-  }
- }
- const now=performance.now()
- deadline=Math.max(deadline,now-40)+ms
- timer=setTimeout(tick,Math.max(1,deadline-now))
-}
-function tick(){
- if(end&&Date.now()>=end){home();showCow(9,3500);return}
- volume();hint.textContent=end?'剩余 '+Math.ceil((end-Date.now())/60000)+' 分钟 · 结束时渐弱':''
- const piece=duos[song], seq=piece?piece.lead:scores[song]
- if(pos>=plans[song].total){
-  if(!end){mode='';pos=0;paint();showCow(5,1800);return}
-  pos=0
- }
- if(piece)return ensemble(piece)
- const step=480
- const shift=variation(),q=seq[pos%seq.length]
- if(q!==' '){note(pitches[+q]+shift);if(full()&&prefs.bed&&pos%4===0)note(pitches[+q]+shift-12,true)}
- pos++
- const now=performance.now();deadline=Math.max(deadline,now-40)+step/prefs.speed
- timer=setTimeout(tick,Math.max(1,deadline-now))
-}
 function pause(){stop();mode='pause';paint()}
 
 window.addEventListener('keydown',e=>{
@@ -424,19 +274,13 @@ function show(title,html){
  panelMotion(title,inside)
 }
 modal.onclick=e=>{if(e.target===modal&&!(e.clientX>=modal.getBoundingClientRect().left&&e.clientX<=modal.getBoundingClientRect().right&&e.clientY>=modal.getBoundingClientRect().top&&e.clientY<=modal.getBoundingClientRect().bottom))modal.close()}
-let favorites=new Set(read('favorites',[]))
-let picks=read('picks',[]),filterMood=-1,onlyHearts=false
+let favorites=new Set(read('classical-favorites',read('favorites',[]).includes(6)?[0]:[]))
+let picks=read('classical-picks',read('picks',[]).filter(i=>i===6).map(()=>0)),filterMood=-1,onlyHearts=false
 function selected(i){
  picks=[i,...picks].slice(0,100)
- save('picks',picks)
+ save('classical-picks',picks)
 }
-// Interval histograms retain melodic direction even when the key changes.
-const contours=library.map((_,i)=>{
- const line=duos[i]?duos[i].lead.map(c=>c[0]).filter(Number.isFinite):Array.from(scores[i].replaceAll(' ',''),q=>pitches[+q])
- const bins=Array(15).fill(0)
- for(let j=1;j<line.length;j++)bins[7+Math.max(-7,Math.min(7,line[j]-line[j-1]))]++
- return bins.map(n=>n/Math.max(1,line.length-1))
-})
+
 function suggestions(){
  const counts=new Map()
  for(const id of picks)if(library[id])counts.set(id,(counts.get(id)||0)+1)
@@ -444,9 +288,8 @@ function suggestions(){
  if(!repeated.length)return []
  const score=id=>repeated.reduce((sum,[source,n])=>{
   const a=library[id],b=library[source]
-  const match=(a.mood===b.mood?8:0)+(a.meter===b.meter?2:0)+(a.scene===b.scene?1:0)+Math.max(0,3-Math.abs(a.bpm-b.bpm)/6)+(a.key===b.key?1:0)
-  const overlap=contours[id].reduce((s,p,j)=>s+Math.min(p,contours[source][j]),0)
-  return sum+(match+overlap*7)*Math.sqrt(n)
+  const match=(a.mood===b.mood?8:0)+(a.type===b.type?3:0)+(a.composer===b.composer?3:0)+(a.scene===b.scene?1:0)+(a.title.slice(-2)===b.title.slice(-2)?2:0)
+  return sum+match*Math.sqrt(n)
  },0)
  return order.filter(i=>!repeated.some(([id])=>id===i)&&i!==song)
   .sort((a,b)=>score(b)-score(a)).slice(0,3)
@@ -464,7 +307,7 @@ document.addEventListener('click',e=>{
  const id=Number(button.dataset.heart)
  if(favorites.has(id))favorites.delete(id)
  else favorites.add(id)
- save('favorites',[...favorites])
+ save('classical-favorites',[...favorites])
  nowInfo()
  if($('trackRows')&&modal.open){
   const y=$('content').scrollTop
@@ -480,16 +323,16 @@ function tag(id){
  return '<span class="tag tone'+m+'">'+moods[m]+'</span>'
 }
 function chooseSong(id){
- home();activeMidi=false;song=id;save('song',song);selected(song)
+ home();activeMidi=false;song=id;save('classical-song',song);selected(song)
  if(modal.open)modal.close()
  listen()
 }
 function listTracks(){
  const query=$('searchTune').value.trim().toLowerCase()
- const ids=order.filter(i=>(!onlyHearts||favorites.has(i))&&(filterMood===-1||library[i].mood===filterMood)&&(tunes[i][0]+(credits[i-6]||'')).toLowerCase().includes(query))
+ const ids=order.filter(i=>(!onlyHearts||favorites.has(i))&&(filterMood===-1||library[i].mood===filterMood)&&(tunes[i][0]+credits[i]+library[i].artist+library[i].type).toLowerCase().includes(query))
  const rec=onlyHearts||query||filterMood!==-1?[]:suggestions()
- const rows=ids=>ids.map(i=>'<div class="track"><button class="item" data-track="'+i+'" aria-current="'+(!activeMidi&&i===song)+'" onclick="chooseSong('+i+')"><span class="trackName">'+tunes[i][0]+(credits[i-6]?'<small>'+credits[i-6]+'</small>':'')+'</span>'+tag(i)+'<time>'+duration(i)+'</time></button>'+heart(i)+'</div>').join('')
- $('trackRows').innerHTML=(rec.length?'<h3>为你推荐</h3><small>根据你常选的旋律、情绪和节奏</small>'+rows(rec)+'<h3>更多曲目</h3>':'')+rows(ids.filter(id=>!rec.includes(id)))+
+ const rows=ids=>ids.map(i=>'<div class="track"><button class="item" data-track="'+i+'" aria-current="'+(!activeMidi&&i===song)+'" onclick="chooseSong('+i+')"><span class="trackName">'+tunes[i][0]+'<small>'+credits[i]+'</small>'+'</span>'+tag(i)+'<time>'+duration(i)+'</time></button>'+heart(i)+'</div>').join('')
+ $('trackRows').innerHTML=(rec.length?'<h3>为你推荐</h3><small>根据常听的作曲家、情绪与演奏形式</small>'+rows(rec)+'<h3>更多曲目</h3>':'')+rows(ids.filter(id=>!rec.includes(id)))+
  (ids.length?'':'<p>'+(onlyHearts&&!favorites.size?'轻点曲目旁的爱心，就能在这里找到它。':'没有匹配的曲目，试试其他筛选条件。')+'</p>')
  $('allTracks').textContent='全部 '+library.length
  $('myLikes').textContent='收藏 '+favorites.size
@@ -499,22 +342,26 @@ function listTracks(){
 }
 function songs(){
  filterMood=-1;onlyHearts=false
- show('我的曲单','<div class="catalog"><div class="tabs"><button id="allTracks" onclick="onlyHearts=false;listTracks()"></button><button id="myLikes" onclick="onlyHearts=true;listTracks()"></button><button onclick="document.getElementById(&quot;localMid&quot;).click()">导入 MIDI</button></div><input type="file" hidden id="localMid" accept=".mid,.midi" onchange="loadMidi(this.files[0])"><button id="mine" class="pill" onclick="midiPanel()"></button><small id="midError" role="status"></small><input type="search" id="searchTune" aria-label="搜索曲名或作曲家" placeholder="搜索曲名或作曲家" oninput="listTracks()"><div class="filters">'+['不限',...moods].map((m,i)=>'<button data-filter="'+(i-1)+'" onclick="filterMood='+(i-1)+';listTracks()"><span class="tag tone'+(i-1)+'">'+m+'</span></button>').join('')+'</div></div><div id="trackRows"></div><small>点曲名立即播放。收藏与最近 100 次选曲仅保存在本机，重复选择后会推荐相近的旋律。导入的 MIDI 仅本次可用。</small>')
+ show('我的曲单','<div class="catalog"><div class="tabs"><button id="allTracks" onclick="onlyHearts=false;listTracks()"></button><button id="myLikes" onclick="onlyHearts=true;listTracks()"></button><button onclick="document.getElementById(&quot;localMid&quot;).click()">导入 MIDI</button></div><input type="file" hidden id="localMid" accept=".mid,.midi" onchange="loadMidi(this.files[0])"><button id="mine" class="pill" onclick="midiPanel()"></button><small id="midError" role="status"></small><input type="search" id="searchTune" aria-label="搜索曲名或作曲家" placeholder="搜索曲名或作曲家" oninput="listTracks()"><div class="filters">'+['不限',...moods].map((m,i)=>'<button data-filter="'+(i-1)+'" onclick="filterMood='+(i-1)+';listTracks()"><span class="tag tone'+(i-1)+'">'+m+'</span></button>').join('')+'</div></div><button class="sourceButton" onclick="recordingInfo()">录音来源与演奏信息 ↗</button><div id="trackRows"></div><small>点曲名立即播放。收藏与最近 100 次选曲仅保存在本机，重复选择后会推荐相近的旋律。导入的 MIDI 仅本次可用。</small>')
  $('mine').style.display=imported?'':'none';if(imported)$('mine').textContent=imported.name
  listTracks()
 }
 
+function recordingInfo(){
+ show('录音来源','<p>以下 50 首均为 CC0 公版录音，来自 Musopen 和 Open Well-Tempered Clavier。点曲名可查看原文件与授权信息。</p><button class="pill blue" onclick="songs()">返回曲单</button>'+library.map(t=>'<p><a target="_blank" rel="noopener" href="https://commons.wikimedia.org/?curid='+t.pid+'">'+t.title+' ↗</a><br>'+t.composer+' · '+t.work+'<br>'+(t.artist||'Musopen 曲库')+' · '+t.type+'</p>').join(''))
+}
 function select(label,k,items,value){
  return '<label>'+label+'<select id="'+k+'">'+items.map(([v,s])=>'<option value="'+v+'" '+(v==value?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'
 }
 function settings(){
- show('听感调节','<label>音量<input type="range" id="gain" min="0" max="100" value="'+vol.value+'" oninput="this.nextElementSibling.value=this.value+&quot;%&quot;"><output>'+vol.value+'%</output></label>'+select('音色','soft',[[1,'柔一点'],[0,'清脆']],+prefs.soft)+select('播放声部','solo',[[0,'全部声部'],[1,'只听主旋律']],prefs.solo||0)+(activeMidi?trackControls():!duos[song]?select('伴奏','bed',[[0,'关闭'],[1,'轻柔长音']],+prefs.bed):'')+select('音调','lower',[[0,'原调'],[1,'低八度']],+prefs.lower)+select('速度','speed',[[.75,'慢一点'],[1,'原速'],[1.2,'快一点']],prefs.speed)+select('陪听定时','time',[[0,'播放一遍'],[5,'5 分钟'],[15,'15 分钟'],[30,'30 分钟']],prefs.time)+'<small>定时播放会整首循环，应用设置或继续播放时重新计时，最后 8 秒渐弱。切到后台将停声。</small><button class="pill blue" onclick="applyPrefs()">应用设置</button>')
+ show('听感调节','<label>音量<input type="range" id="gain" min="0" max="100" value="'+vol.value+'" oninput="this.nextElementSibling.value=this.value+&quot;%&quot;"><output>'+vol.value+'%</output></label>'+(activeMidi?select('音色','soft',[[1,'柔一点'],[0,'清脆']],+prefs.soft)+select('播放声部','solo',[[0,'全部声部'],[1,'只听主旋律']],prefs.solo||0)+trackControls()+select('音调','lower',[[0,'原调'],[1,'低八度']],+prefs.lower):'')
++select('速度','speed',[[.75,'慢一点'],[1,'原速'],[1.2,'快一点']],prefs.speed)+select('陪听定时','time',[[0,'播放一遍'],[5,'5 分钟'],[15,'15 分钟'],[30,'30 分钟']],prefs.time)+'<small>定时播放会整首循环，应用设置或继续播放时重新计时，最后 8 秒渐弱。切到后台将停声。</small><button class="pill blue" onclick="applyPrefs()">应用设置</button>')
  if(activeMidi)trackNames()
 }
 function applyPrefs(){
  vol.value=+$('gain').value;volume()
  if(activeMidi)readTracks()
- for(const k of ['solo','soft','bed','duo','lower','speed','time'])if($(k))prefs[k]=+$(k).value
+ for(const k of ['solo','soft','lower','speed','time'])if($(k))prefs[k]=+$(k).value
  save('prefs',prefs);modal.close();nowInfo()
  if(mode==='listen')listen(true)
  appear($('tune'),4)
@@ -809,10 +656,10 @@ function draw(now){
  previousTime=now
  energy=calm.matches?(mode==='listen'?1:0):energy+((live?1:0)-energy)*(1-Math.exp(-dt*4))
  if(!calm.matches)phase+=dt*energy
- const t=calm.matches?0:phase*(activeMidi?1:library[song].bpm/76)
+ const t=calm.matches?0:phase*(activeMidi?1:[.8,.92,1.12,1.2,.76,.85][library[song].mood])
  const pull=finger!==null?1:calm.matches?0:Math.exp(-Math.max(0,now-lastTouch)/850)
  const center=.5+(focusX-.5)*pull,mid=h*.5
- const pulse=live?Math.exp(-Math.abs(now-beatAt)/350):0
+ const pulse=live?(activeMidi?Math.exp(-Math.abs(now-beatAt)/350):signal()):0
  pen.clearRect(0,0,w,h)
  renderScene(t,pulse)
  const colors=[themes[sceneIndex][2],'#c4bcff','#ffe27c']
