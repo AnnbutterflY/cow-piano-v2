@@ -25,7 +25,7 @@ THE SOFTWARE.
 //# sourceMappingURL=Midi.js.map
 ;
 const icons={
-piano:'M3 4h18v16H3zM9 14v6m6-6v6M8 4v9h2V4m4 0v9h2V4',
+pulse:'M2 12h3l2-6 4 13 3-15 3 12 2-4h3',
 list:'M3 5h13M3 10h9M3 15h6m11 1V8l2 1m-2 7a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0',
 book:'M5 3h15v18H5zM9 3v18M3 8h3m-3 8h3m6-8h5',
 moon:'M21 14A9.5 9.5 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z',
@@ -42,7 +42,7 @@ edit:'M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4',
 pause:'M7 5h2v14H7zm8 0h2v14h-2z'}
 const icon=k=>'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[k]+'"/></svg>'
 document.querySelectorAll('[data-i]').forEach(e=>e.insertAdjacentHTML('afterbegin',icon(e.dataset.i)))
-const $=s=>document.getElementById(s), modal=$('modal'),hint=$('hint'),vol={value:22},letters='ASDFGHJKL;', pitches=[0,2,4,5,7,9,11,12,14,16]
+const $=s=>document.getElementById(s), modal=$('modal'),hint=$('hint'),vol={value:22},pitches=[0,2,4,5,7,9,11,12,14,16]
 const tunes=[
 ['月夜牧场','0245 42  1354 21  0247 54  3210    ','0235 47  1356 54  0425 42  3100    '],
 ['小星星','0044554 3322110 4433221 4433221 0044554 3322110 '],
@@ -54,7 +54,7 @@ let saved=true
 function read(k,f){try{return JSON.parse(localStorage.getItem('moo-'+k))??f}catch{return f}}
 function save(k,v){try{localStorage.setItem('moo-'+k,JSON.stringify(v))}catch{saved=false}}
 let song=read('song',1),prefs=read('prefs',{soft:true,bed:false,speed:1,time:0,lower:false}),log=read('log',[]),dark=read('night',false)
-let imported=null,activeMidi=false,originTime=0,rate=1,lights=new Set(),groupBus
+let imported=null,activeMidi=false,originTime=0,rate=1,groupBus
 const full=()=>prefs.solo!==1
 let mode='',pos=0,timer,end=0,ctx,bus,voices=new Set()
 function audio(){
@@ -69,7 +69,7 @@ const cowNames=['弹琴','听歌','跳过星星','月亮摇篮','收到','好耶
 let reactionTimer,requestId=0
 function currentCow(){
  if(mode==='pause')return dark?9:7
- return dark?3:mode==='listen'?1:0
+ return dark?3:mode==='listen'?1:8
 }
 function showCow(id=currentCow(),duration=0){
  clearTimeout(reactionTimer)
@@ -92,20 +92,13 @@ function say(words,ms=2300){
  $('speech').textContent=words
  if(words&&ms)speechTimeout=setTimeout(()=>say(''),ms)
 }
-function react(symbol='♪',strong=false){
- const spark=$('spark'),cow=$('cow')
- spark.textContent=symbol
- if(calm.matches)return
- for(const el of [cow,spark])for(const a of el.getAnimations())a.cancel()
- cow.animate([{transform:'rotate(-4deg)'},{transform:strong?'translateY(-12px) rotate(2deg)':'translateY(-4px) rotate(-1deg)',offset:.42},{transform:'rotate(-4deg)'}],{duration:strong?490:330,easing:'ease-in-out'})
- spark.animate([{opacity:0,transform:'translateY(8px) scale(.6)'},{opacity:1,offset:.25},{opacity:0,transform:'translateY(-38px) rotate(15deg)'}],{duration:strong?900:550})
-}
+let beatAt=-5000
 $('pet').onclick=()=>{
- react('♥',true)
- showCow([6,2,5,4,8,7,9][petCount++%7],2600)
- say('')
+ if(mode!=='listen')togglePlay()
+ showCow([6,2,5,4,8][petCount++%5],2600)
+ ripple(.5,.5)
 }
-function note(n,pad=false,melody=false,flash=390,back=0){
+function note(n,pad=false,back=0){
  audio()
  const t=ctx.currentTime,f=261.626*Math.pow(2,(n-(prefs.lower?12:0))/12)
  for(const [h,a] of pad?[[1,.056],[1.5,.032]]:[[1,.31],[2,.103],[3,.046],[4,.018],[5,.009]]){
@@ -113,28 +106,26 @@ function note(n,pad=false,melody=false,flash=390,back=0){
  o.frequency.value=f*h;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a*(back||1),t+(pad?.65:prefs.soft?.045:.008));g.gain.exponentialRampToValueAtTime(.00001,t+dur/Math.sqrt(h))
  o.connect(g).connect(bus);o.start();o.stop(t+dur);voices.add(o);o.onended=()=>voices.delete(o)
  }
- if(!pad&&!back){
-  react()
-  const key=$('k'+(n<0||n>16?((n%12)+12)%12:n)), state=melody?'melody':'on'
-  clearTimeout(key[state+'Timer'])
-  key.classList.add(state)
-  key[state+'Timer']=setTimeout(()=>key.classList.remove(state),state==='melody'?flash/prefs.speed:280)
- }
+ if(!pad&&!back)beatAt=performance.now()
 }
-function clearKeys(){document.querySelectorAll('.key').forEach(k=>k.classList.remove('on','melody'))}
 function stop(){
  if(activeMidi&&mode==='listen'&&ctx)imported.offset=Math.max(0,(ctx.currentTime-originTime)*rate)
- for(const id of lights)clearTimeout(id)
- lights.clear()
+
  if(groupBus){groupBus.disconnect();groupBus=null}
-say('');clearTimeout(timer);end=0;clearKeys();for(const o of voices)o.stop();voices.clear();volume()}
+say('');clearTimeout(timer);end=0;for(const o of voices)o.stop();voices.clear();volume()}
 function paint(){
  document.body.classList.toggle('dark',dark);document.body.classList.toggle('playing',mode==='listen')
  $('play').ariaLabel=mode==='listen'?'暂停':mode==='pause'?'继续播放':'播放'
  hint.textContent=''
  $('theme').innerHTML=icon(dark?'sun':'moon')
  showCow()
- $('label').innerHTML=icon('piano'); $('label').append(mode?(activeMidi?imported.name:tunes[song][0]):'')
+ $('label').innerHTML=icon('pulse')
+ const title=document.createElement('span')
+ title.textContent=activeMidi?imported.name:tunes[song][0]
+ $('label').append(title)
+ $('tip').textContent=mode==='listen'?'滑动声波，点亮星星':mode==='pause'?'轻触或滑动声波，继续听':'轻触或滑动声波，开始听'
+ $('surface').ariaLabel=$('tip').textContent
+ redraw()
 }
 function night(){dark=!dark;save('night',dark);paint();if(dark&&!mode)showCow(9,2200)}
 function home(){
@@ -262,7 +253,7 @@ let deadline=0
 function ensemble(piece){
  const i=pos++,ms=piece.ms/prefs.speed
  const lead=piece.lead[i][0]
- if(lead!=null)note(lead-60,false,true,piece.ms*(piece.lead[i+1]?.length?0.8:1.65))
+ if(lead!=null)note(lead-60)
  if(full()){
   const struck=new Set([lead])
   for(const lane of [piece.echo,piece.inner,piece.left]){
@@ -270,7 +261,7 @@ function ensemble(piece){
    for(const n of lane[i]){
     if(struck.has(n))continue
     struck.add(n)
-    note(n-60,false,false,0,piece.flow ? .7 : lane===piece.echo ? .58 : .46)
+    note(n-60,false,piece.flow ? .7 : lane===piece.echo ? .58 : .46)
    }
   }
  }
@@ -289,30 +280,19 @@ function tick(){
  if(piece)return ensemble(piece)
  const step=480
  const q=seq[pos]
- if(q!==' '){note(pitches[+q],false,true,seq[pos+1]===' '?390:step*.82);if(full()&&prefs.bed&&pos%(step<480?8:4)===0)note(pitches[+q]-12,true)}
+ if(q!==' '){note(pitches[+q]);if(full()&&prefs.bed&&pos%(step<480?8:4)===0)note(pitches[+q]-12,true)}
  pos++
  timer=setTimeout(tick,step/prefs.speed)
 }
 function pause(){stop();mode='pause';paint()}
-function press(n){note(n);if(mode!=='listen')showCow(4,1400)}
-for(let i=0;i<10;i++){
- const n=pitches[i]
- for(let x=n;x<(pitches[i+1]||n+1);x++){
- const b=document.createElement('button');b.className='key'+(x===n?'':' black');b.id='k'+x
- if(x===n)b.textContent=letters[i];else b.style.left=(i+1)*10+'%'
- b.ariaLabel=['Do','Re','Mi','Fa','Sol','La','Si'][i%7]+(x>n?' 升音':'')+(i>=7?' 高音':'')
- b.onpointerdown=e=>{if(e.button===0)press(x)};b.onclick=e=>{if(e.detail===0)press(x)}
- $('keys').append(b)
- }
-}
+
 window.addEventListener('keydown',e=>{
  if(modal.open||e.ctrlKey||e.altKey||e.metaKey||e.repeat)return
- let i=letters.indexOf(e.key.toUpperCase())
- if(i>=0)press(pitches[i])
+
  if(e.key==='Escape')mode==='listen'?pause():home()
 })
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mode==='listen')pause();else home()}})
-home()
+
 
 function show(title,html){
  $('content').innerHTML='<h2>'+title+'</h2>'+html+(mode==='listen'?'<button class="link" onclick="modal.close();home()">立即停声</button>':'')
@@ -327,7 +307,7 @@ function select(label,k,items,value){
  return '<label>'+label+'<select id="'+k+'">'+items.map(([v,s])=>'<option value="'+v+'" '+(v==value?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'
 }
 function settings(){
- show('听感调节','<label>音量<input type="range" id="gain" min="0" max="100" value="'+vol.value+'" oninput="this.nextElementSibling.value=this.value+&quot;%&quot;"><output>'+vol.value+'%</output></label>'+select('琴键触感','soft',[[1,'柔一点'],[0,'清脆']],+prefs.soft)+select('播放声部','solo',[[0,'全部声部'],[1,'只听主旋律']],prefs.solo||0)+(activeMidi?trackControls():!duos[song]?select('伴奏','bed',[[0,'关闭'],[1,'轻柔长音']],+prefs.bed):'')+select('音调','lower',[[0,'原调'],[1,'低八度']],+prefs.lower)+select('速度','speed',[[.75,'慢一点'],[1,'原速'],[1.2,'快一点']],prefs.speed)+select('陪听定时','time',[[0,'播放一遍'],[1,'1 分钟'],[5,'5 分钟'],[15,'15 分钟'],[30,'30 分钟']],prefs.time)+'<small>定时播放会整首循环，应用设置或继续播放时重新计时，最后 8 秒渐弱。切到后台将停声。</small><button class="pill blue" onclick="applyPrefs()">应用设置</button>')
+ show('听感调节','<label>音量<input type="range" id="gain" min="0" max="100" value="'+vol.value+'" oninput="this.nextElementSibling.value=this.value+&quot;%&quot;"><output>'+vol.value+'%</output></label>'+select('音色','soft',[[1,'柔一点'],[0,'清脆']],+prefs.soft)+select('播放声部','solo',[[0,'全部声部'],[1,'只听主旋律']],prefs.solo||0)+(activeMidi?trackControls():!duos[song]?select('伴奏','bed',[[0,'关闭'],[1,'轻柔长音']],+prefs.bed):'')+select('音调','lower',[[0,'原调'],[1,'低八度']],+prefs.lower)+select('速度','speed',[[.75,'慢一点'],[1,'原速'],[1.2,'快一点']],prefs.speed)+select('陪听定时','time',[[0,'播放一遍'],[1,'1 分钟'],[5,'5 分钟'],[15,'15 分钟'],[30,'30 分钟']],prefs.time)+'<small>定时播放会整首循环，应用设置或继续播放时重新计时，最后 8 秒渐弱。切到后台将停声。</small><button class="pill blue" onclick="applyPrefs()">应用设置</button>')
  if(activeMidi)trackNames()
 }
 function applyPrefs(){
@@ -363,7 +343,7 @@ function records(confirm=false){
 }
 const advice='<small>若耳鸣同时伴随突然听力下降，请立即去耳鼻喉科或急诊，争取在 24 小时内接受评估。<a href="https://www.nice.org.uk/guidance/ng155/chapter/Recommendations#referral" target="_blank" rel="noopener">NICE 指南 1.2.3</a></small>'
 function guide(){
- show('怎么玩？','<p>点一下小牛，它会回应你。听小牛弹一曲，或用键盘 A 到分号演奏白键。鼠标和触屏可以弹所有琴键。</p><p>点圆形按钮播放或暂停。可以跟着粉色琴键弹，也可以自己弹。</p><p>点「琴房」或按 Esc 停声并返回。切到后台会停止播放。曲目、调音偏好和可选记录保存在本机。</p><p>本网站提供音乐陪伴，不能诊断或治疗耳鸣。</p>'+advice)
+ show('怎么听？','<p>轻触小牛、点播放按钮，或在声波上滑动，旋律就会自动播放。松开手也能继续听。</p><p>播放时滑动声波会点亮星星。点圆形按钮可暂停或继续。</p><p>点「听一听」或按 Esc 停声并返回。切到后台会停止播放。曲目、调音偏好和可选记录保存在本机。</p><p>本网站提供音乐陪伴，不能诊断或治疗耳鸣。</p>'+advice)
 }
 function chat(){
  show('和小牛聊聊','<img id="face" src="8.webp" alt="小牛"><p id="response" aria-live="polite">我能听懂一些简单指令，比如「轻一点」「暂停」或「换首歌」。</p><form class="row" id="ask"><input type="text" id="msg" aria-label="告诉小牛" placeholder="说给小牛听…" required maxlength="150"><button class="pill blue">发送</button></form><small>本机关键词回复，不保存聊天内容。</small>'+advice)
@@ -441,16 +421,7 @@ function midiStart(resume){
     osc.connect(g).connect(groupBus);osc.start(when);osc.stop(when+duration+.08)
     voices.add(osc);osc.onended=()=>voices.delete(osc)
    }
-   if(lead){
-    const id=setTimeout(()=>{
-     lights.delete(id)
-     const k=x.n.midi-60,key=$('k'+(k>=0&&k<=16?k:x.n.midi%12))
-     clearTimeout(key.melodyTimer);key.classList.add('melody')
-     key.melodyTimer=setTimeout(()=>key.classList.remove('melody'),Math.max(50,length*1000))
-     react()
-    },Math.max(0,(when-now)*1000))
-    lights.add(id)
-   }
+   if(lead)beatAt=performance.now()+(when-now)*1000
   }
   if(elapsed>=m.duration+.09*rate){
    if(end){stopLoop();return}
@@ -460,4 +431,117 @@ function midiStart(resume){
  }
  function stopLoop(){groupBus.disconnect();midiStart(false)}
  schedule()
+}
+
+/* The gesture only steers the picture. Playback owns the audio clock. */
+const surface=$('surface'), canvas=surface.querySelector('canvas'), pen=canvas.getContext('2d')
+let w=0,h=0,frame=0,finger=null,focusX=.5,focusY=.5,lastTouch=-5000
+const rings=[],tau=Math.PI*2
+function redraw(){
+ if(!frame&&!document.hidden)frame=requestAnimationFrame(draw)
+}
+function resize(){
+ w=canvas.clientWidth;h=canvas.clientHeight
+ const scale=Math.min(devicePixelRatio,2)
+ canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale)
+ pen.setTransform(scale,0,0,scale,0,0)
+ redraw()
+}
+function ripple(x,y){
+ focusX=x;focusY=y;lastTouch=performance.now()
+ if(!calm.matches){
+  rings.push({x,y,time:lastTouch})
+  if(rings.length>14)rings.shift()
+ }
+ redraw()
+}
+function point(e,first){
+ const box=canvas.getBoundingClientRect(),clamp=n=>Math.min(1,Math.max(0,n))
+ const x=clamp((e.clientX-box.left)/box.width),y=clamp((e.clientY-box.top)/box.height)
+ if(first||performance.now()-lastTouch>65)ripple(x,y)
+ else{focusX=x;focusY=y;redraw()}
+}
+surface.onpointerdown=e=>{
+ if(!e.isPrimary||e.button!==0)return
+ finger=e.pointerId
+ surface.setPointerCapture(finger)
+ point(e,true)
+ if(mode!=='listen')togglePlay()
+}
+surface.onpointermove=e=>{if(e.pointerId===finger)point(e,false)}
+surface.onlostpointercapture=()=>{finger=null;redraw()}
+surface.onclick=e=>{
+ if(e.detail===0){if(mode!=='listen')togglePlay();ripple(.5,.5)}
+}
+function drawStar(x,y,r,color){
+ pen.fillStyle=color;pen.beginPath()
+ for(let i=0;i<8;i++){
+  const a=i*tau/8,d=i%2?r*.34:r
+  pen.lineTo(x+Math.cos(a)*d,y+Math.sin(a)*d*1.2)
+ }
+ pen.fill()
+}
+function draw(now){
+ frame=0
+ const live=mode==='listen'&&!calm.matches,t=live?now*.001:0
+ const pull=finger!==null?1:calm.matches?0:Math.exp(-Math.max(0,now-lastTouch)/850)
+ const center=.5+(focusX-.5)*pull,mid=h*.5
+ const pulse=live?Math.exp(-Math.abs(now-beatAt)/350):0
+ pen.clearRect(0,0,w,h)
+ const colors=dark?['#aea4ff','#ffaec4','#fff0bb']:['#7773d5','#f38cac','#ffca54']
+ for(let i=0;i<32;i++){
+  const x=(i*.61803+.03)%1,y=.1+.78*((i*17%31)/31)
+  pen.globalAlpha=.48+.22*Math.sin(i+t*1.6)
+  drawStar(w*x,h*y,i%4?1.9:4,colors[i%3])
+ }
+ for(let j=0;j<5;j++){
+  pen.beginPath()
+  for(let x=0;x<=w;x+=2){
+   const u=x/w,d=(u-center)*Math.min(1.75,w/490)
+   const env=Math.exp(-12*d*d)*Math.min(1,Math.sin(u*Math.PI)*5)
+   const amp=h*(.26+.06*Math.sin(t*1.7)+pulse*.075+pull*.06)
+   const y=mid+env*(amp*Math.sin(d*31-t*2.6+j*.48)+(focusY-.5)*h*.23*pull)+(j-2)*2
+   pen.lineTo(x,y)
+  }
+  pen.globalAlpha=j===2?.95:.35
+  pen.lineWidth=j===2?2.4:1.35
+  pen.strokeStyle=colors[j<3?0:1];pen.stroke()
+ }
+ while(rings.length&&now-rings[0].time>1800)rings.shift()
+ if(!calm.matches)for(const r of rings){
+  const age=Math.max(0,(now-r.time)/1800),radius=h*.75*(1-(1-age)**3)
+  pen.globalAlpha=(1-age)**2*.8
+  pen.beginPath();pen.arc(r.x*w,r.y*h,radius,0,tau);pen.strokeStyle=colors[0];pen.stroke()
+  for(let i=0;i<7;i++){
+   const a=i*tau/7+age+r.x*7
+   drawStar(r.x*w+Math.cos(a)*radius,r.y*h+Math.sin(a)*radius,6,colors[i%3])
+  }
+ }
+ pen.globalAlpha=1
+ drawStar(center*w,mid+(focusY-.5)*pull*h*.23,10+3*pulse,colors[2])
+ if(live||(!calm.matches&&(rings.length||pull>.005)))redraw()
+}
+new ResizeObserver(resize).observe(canvas)
+calm.addEventListener('change',redraw)
+document.addEventListener('visibilitychange',redraw)
+home()
+
+
+let touchStart=null,lastRelease=-Infinity
+$('play').onpointerdown=e=>{
+ if(e.pointerType==='touch'&&e.isPrimary)touchStart=e
+}
+$('play').onpointercancel=()=>{touchStart=null}
+$('play').onpointerup=e=>{
+ if(e.pointerId!==touchStart?.pointerId)return
+ const travel=Math.hypot(e.clientX-touchStart.clientX,e.clientY-touchStart.clientY)
+ touchStart=null
+ lastRelease=performance.now()
+ if(travel<15)togglePlay()
+}
+$('play').onclick=e=>{
+ if(!e.detail||performance.now()-lastRelease>600)togglePlay()
+}
+surface.onpointerup=()=>{
+ if(mode==='listen'&&ctx?.state==='suspended')ctx.resume()
 }
