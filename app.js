@@ -155,6 +155,7 @@ function stop(){
  if(groupBus){groupBus.disconnect();groupBus=null}
 say('');clearTimeout(timer);end=0;for(const o of voices)o.stop();voices.clear();volume()}
 function paint(){
+ document.body.classList.toggle('paused',mode==='pause')
  document.body.classList.toggle('dark',dark);document.body.classList.toggle('playing',mode==='listen')
  $('play').ariaLabel=mode==='listen'?'暂停':mode==='pause'?'继续播放':'播放'
  hint.textContent=''
@@ -168,7 +169,7 @@ function paint(){
  nowInfo()
  $('tip').textContent=mode==='listen'?'':mode==='pause'?'轻触或滑动声波，继续听':'轻触星空，开始听'
  $('surface').ariaLabel=$('tip').textContent||'滑动声波'
- updateScene()
+ updateScene();syncDock()
  redraw()
 }
 function night(){dark=!dark;save('night',dark);paint();if(dark&&!mode)showCow(9,2200)}
@@ -268,13 +269,8 @@ window.addEventListener('keydown',e=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mode==='listen')pause();else home()}})
 
 
-function show(title,html){
- $('content').innerHTML='<h2>'+title+'</h2>'+html+(mode==='listen'?'<button class="link" onclick="modal.close();home()">立即停声</button>':'')
- const inside=modal.open
- if(!inside)modal.showModal()
- panelMotion(title,inside)
-}
-modal.onclick=e=>{if(e.target===modal&&!(e.clientX>=modal.getBoundingClientRect().left&&e.clientX<=modal.getBoundingClientRect().right&&e.clientY>=modal.getBoundingClientRect().top&&e.clientY<=modal.getBoundingClientRect().bottom))modal.close()}
+
+modal.onclick=e=>{if(!page&&e.target===modal&&!(e.clientX>=modal.getBoundingClientRect().left&&e.clientX<=modal.getBoundingClientRect().right&&e.clientY>=modal.getBoundingClientRect().top&&e.clientY<=modal.getBoundingClientRect().bottom))modal.close()}
 let favorites=new Set(read('classical-favorites',read('favorites',[]).includes(6)?[0]:[]))
 let picks=read('classical-picks',read('picks',[]).filter(i=>i===6).map(()=>0)),filterMood=-1,onlyHearts=false
 function selected(i){
@@ -325,7 +321,7 @@ function tag(id){
 }
 function chooseSong(id){
  home();activeMidi=false;song=id;save('classical-song',song);selected(song)
- if(modal.open)modal.close()
+ visit(0)
  listen()
 }
 function listTracks(){
@@ -511,7 +507,7 @@ function openDay(key,index=0){
 
 const advice='<small>若耳鸣同时伴随突然听力下降，请立即去耳鼻喉科或急诊，争取在 24 小时内接受评估。<a href="https://www.nice.org.uk/guidance/ng155/chapter/Recommendations#referral" target="_blank" rel="noopener">NICE 指南 1.2.3</a></small>'
 function guide(){
- show('怎么听？','<p>轻触星空、小牛或播放按钮，或在声波上滑动，旋律就会自动播放。松开手也能继续听。</p><p>播放时滑动声波会点亮星星。点圆形按钮可暂停或继续。</p><p>点「听一听」或按 Esc 停声并返回。切到后台会停止播放。曲目、调音偏好和可选记录保存在本机。</p><p>本网站提供音乐陪伴，不能诊断或治疗耳鸣。</p>'+advice)
+ show('怎么听？','<p>轻触星空、小牛或播放按钮，或在声波上滑动，旋律就会自动播放。松开手也能继续听。</p><p>播放时滑动声波会点亮星星。点圆形按钮可暂停或继续。</p><p>左右滑动或滚动鼠标滚轮可切换页面。曲单内上下滚动找歌，日历上左右滑动换月。点「听一听」返回播放页，点暂停或按 Esc 停声。切到后台会停止播放。曲目、调音偏好和可选记录保存在本机。</p><p>本网站提供音乐陪伴，不能诊断或治疗耳鸣。</p>'+advice)
 }
 function chat(){
  show('和小牛聊聊','<img id="face" src="8.webp" alt="小牛"><p id="response" aria-live="polite">我能听懂一些简单指令，比如「轻一点」「暂停」或「换首歌」。</p><form class="row" id="ask"><input type="text" id="msg" aria-label="告诉小牛" placeholder="说给小牛听…" required maxlength="150"><button class="pill blue">发送</button></form><small>本机关键词回复，不保存聊天内容。</small>'+advice)
@@ -652,6 +648,7 @@ function drawStar(x,y,r,color){
 }
 function draw(now){
  frame=0
+ if(sceneIndex<0||page)return
  const live=mode==='listen'&&!calm.matches
  const dt=Math.min(.05,(now-previousTime)/1000)
  previousTime=now
@@ -660,10 +657,14 @@ function draw(now){
  const t=calm.matches?0:phase*(activeMidi?1:[.8,.92,1.12,1.2,.76,.85][library[song].mood])
  const pull=finger!==null?1:calm.matches?0:Math.exp(-Math.max(0,now-lastTouch)/850)
  const center=.5+(focusX-.5)*pull,mid=h*.5
- const pulse=live?(activeMidi?Math.exp(-Math.abs(now-beatAt)/350):signal()):0
+ const pulse=readPerformance(dt,live)
  pen.clearRect(0,0,w,h)
- renderScene(t,pulse)
- const colors=[themes[sceneIndex][2],'#c4bcff','#ffe27c']
+ if(!page){
+  renderScene(t,pulse)
+  $('orbit').style.scale=String(.96+.045*level+.04*accent+.06*phrase)
+  $('pet').style.translate='0 '+(-6*bottomBand-3*accent)+'px'
+ }
+ const colors=['#'+paintings[sceneIndex][3],'#'+paintings[sceneIndex][4],'#ffe27c']
  for(let i=0;i<32;i++){
   const x=(i*.61803+.03)%1,y=.1+.78*((i*17%31)/31)
   pen.globalAlpha=.48+.22*Math.sin(i+t*1.6)
@@ -856,7 +857,7 @@ function changeSky(){
 }
 
 pet.onpointerup=e=>{
- if(stroke===e.pointerId&&mode!=='listen')togglePlay()
+ if(performance.now()>consumeClick&&stroke===e.pointerId&&mode!=='listen')togglePlay()
 }
 
 function initSky(){
@@ -896,29 +897,23 @@ function initSky(){
  scene.onpointerup=e=>{
   if(e.pointerId!==drag)return
   drag=null
+  if(performance.now()<consumeClick)return
   if(mode!=='listen')togglePlay()
  }
  scene.onpointercancel=()=>{drag=null}
 }
 
-// Palette order follows tunes. A separate scene is reserved for local MIDI.
-const themes=[
- ['#327671','#0b3040','#d5ffae'],['#4e478c','#171e54','#ffe5a3'],
- ['#bd6558','#512c55','#ffcf70'],['#a45446','#472846','#ffd49b'],
- ['#547eac','#263e6c','#d4f1ff'],['#8d577e','#39264b','#ffdac6'],
- ['#3e6685','#102842','#d2faff'],['#994d72','#432149','#ffbed7'],
- ['#425980','#19223d','#bdcffc'],['#4b598b','#202647','#bdf1e5']
-]
+
 const backdrop=$('scenery'),brush=backdrop.getContext('2d'),stage=document.querySelector('.stage')
 let sceneIndex=-1,W=0,H=0,cx=0,cy=0
 function stepSong(direction){
  chooseSong(order[(order.indexOf(song)+direction+order.length)%order.length])
 }
 function selectScene(){
- const index=activeMidi?9:library[song].scene
- stage.style.setProperty('--tint',activeMidi||song<9?'0deg':((song*13)%39-19)+'deg')
+ const index=activeMidi?50:song
+ stage.style.setProperty('--tint','0deg')
  if(index===sceneIndex)return
- const [haze,sky,light]=themes[index]
+ const [,h,s,l]=paintings[index],haze='#'+h,sky='#'+s,light='#'+l
  const before=getComputedStyle($('nightfall')).backgroundImage
  stage.style.setProperty('--haze',haze)
  stage.style.setProperty('--sky',sky)
@@ -935,7 +930,7 @@ function selectScene(){
  sceneIndex=index
 }
 function sizeScene(){
- const scale=Math.min(devicePixelRatio,1.5)
+ const scale=Math.min(devicePixelRatio,compact.matches?1.35:1.5,Math.sqrt(2500000/(backdrop.clientWidth*backdrop.clientHeight||1)))
  W=backdrop.clientWidth;H=backdrop.clientHeight
  backdrop.width=Math.round(W*scale);backdrop.height=Math.round(H*scale)
  brush.setTransform(scale,0,0,scale,0,0)
@@ -944,102 +939,3 @@ function sizeScene(){
  redraw()
 }
 const sin=Math.sin,cos=Math.cos
-function dot(x,y,r){
- brush.beginPath();brush.arc(x,y,r,0,tau);brush.fill()
-}
-function renderScene(t,pulse){
- const g=brush,k=sceneIndex
- if(k<0||!W||!H)return
- g.clearRect(0,0,W,H)
- if(!energy)return
- g.save()
- const alpha=energy*(dark?.6:1)
- const light=themes[k][2]
- g.fillStyle=g.strokeStyle=light
- g.lineCap='round'
- const count=Math.min(72,Math.round(W/16)+16)
- const radius=Math.hypot(W,H)
- if(k===2){ // A sunrise with rotating shafts of light.
-  g.save();g.translate(cx,cy);g.rotate(t*.042)
-  for(let i=0;i<28;i++){
-   g.rotate(tau/28)
-   g.globalAlpha=alpha*(.055+.024*sin(t+i)+.024*pulse)
-   g.beginPath();g.moveTo(0,0);g.lineTo(radius,-radius*.04);g.lineTo(radius,radius*.04);g.fill()
-  }
-  g.restore()
- }
- if(k===0||k===5){ // Wind moving through the meadow, or across the sky.
-  for(let j=0;j<6;j++){
-   g.globalAlpha=alpha*(.1+j*.018)
-   g.beginPath()
-   for(let x=0;x<=W+6;x+=6){
-    const y=H*(k===0?.78+j*.04:.24+j*.08)+sin(x*.007+t*.42+j*.5)*H*.055+cos(x*.012-t*.32)*14
-    g.lineTo(x,y)
-   }
-   if(k===0){g.lineTo(W,H);g.lineTo(0,H);g.fill()}else g.stroke()
-  }
- }
- for(let i=0;i<count;i++){
-  const u=(i*.618034+.14)%1,v=(i*.3713+.08)%1,s=.45+(i%7)/9
-  let x=W*u,y=H*v
-  g.globalAlpha=alpha*(.28+.13*sin(i+t*1.45)+pulse*.08)
-  g.lineWidth=1
-  switch(k){
-   case 0: // Fireflies
-    x+=30*cos(t*s+i);y=H*(.42+v*.6)+42*sin(.7*t+i)
-    dot(x,y,s*2.7);g.globalAlpha*=.23;dot(x,y,s*9);break
-   case 1: { // Meteor trails
-    if(i>10)continue
-    const f=(u+t*(.083+.008*(i%4)))%1
-    x=(v*W*1.6+W*.2)-f*H*.86;y=H*(f*1.35-.12)
-    g.globalAlpha=alpha*.74*sin(f*Math.PI)
-    for(let j=0;j<16;j++){
-     dot(x+j*3,y-j*4,j===0?2.6+pulse:1.15-j*.06)
-     g.globalAlpha*=.91
-    }
-    break
-   }
-   case 2: // Rising motes
-    dot(x+sin(i+t)*12,H*(1-(v+t*.035*s)%1),s*3);break
-   case 3: { // Two alternating trails of pawprints
-    if(i>=18)continue
-    const f=(Math.floor(i/2)/9+t*.042)%1
-    g.save();g.translate(W*(i%2?.87:.13)+sin(f*tau*1.5)*W*.08+(i%4<2?9:-9),H*(1-f))
-    g.rotate(.48*cos(f*tau*1.5));g.globalAlpha=alpha*.48*Math.sin(f*Math.PI)
-    dot(0,3,5);for(let n=-1;n<2;n++)dot(n*6,-5+Math.abs(n)*2,2.6)
-    g.restore();break
-   }
-   case 4: // Clouds at several depths
-    if(i>11)continue
-    x=((u+t*.013*s)%1)*(W+210)-105
-    g.save();g.translate(x,y+sin(t*.38+i)*12);g.scale(s,s);g.globalAlpha=alpha*.22
-    g.beginPath();g.moveTo(-59,12);g.bezierCurveTo(-90,-2,-62,-33,-39,-22);g.bezierCurveTo(-28,-65,20,-56,28,-25);g.bezierCurveTo(64,-38,82,5,53,12);g.closePath();g.fill();g.restore();break
-   case 5: // Windborne letters
-    if(i>14)continue
-    g.save();g.translate((W+90)*((u+t*.032*s)%1)-45,y+sin(t+i)*24);g.rotate(sin(i+t*.6)*.42);g.scale(s,s)
-    g.strokeRect(-12,-8,24,16);g.beginPath();g.moveTo(-12,-8);g.lineTo(0,1);g.lineTo(12,-8);g.stroke();g.restore();break
-   case 6: // Cascading strings
-    x=W*(i+.5)/count;y=H*((v+t*.1*s)%1)
-    g.globalAlpha=alpha*.13;g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()
-    g.globalAlpha=alpha*.58;dot(x,y,2+pulse*2);g.fillRect(x-.6,y-44,1.2,44);break
-   case 7: // Waltzing petals
-    g.save();g.translate(x+35*cos(i+t*.8),H*((v+t*.057*s)%1));g.rotate(i+t*s)
-    g.scale(.8+.5*cos(i+t),1);g.beginPath();g.ellipse(0,0,5*s,12*s,0,0,tau);g.fill();g.restore();break
-   case 8: { // Rain and expanding ripples
-    const f=(v+t*.23*s)%1,level=H*(.2+u*.8)
-    x=W*((i*.2413)%1)
-    g.beginPath()
-    if(f<.68){y=level*f/.68;g.moveTo(x,y);g.lineTo(x+3,y-16)}
-    else{const a=(f-.68)/.32;g.globalAlpha*=1-a;g.ellipse(x,level,48*a,14*a,0,0,tau)}
-    g.stroke();break
-   }
-   default: // Imported MIDI
-    g.beginPath();g.arc(cx,cy,(i+1)*radius/count,t*.2+i,t*.2+i+Math.PI*.68);g.stroke()
-  }
- }
- g.restore()
-}
-new ResizeObserver(sizeScene).observe(backdrop)
-initSky()
-home()
-sizeScene()
