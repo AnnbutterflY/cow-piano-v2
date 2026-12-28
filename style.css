@@ -379,12 +379,13 @@ body:not(.playing):not(.paused) .world #dock{display:none}
 @media(prefers-reduced-motion:no-preference){
  main .art,main .player,main footer,#scenery,#stardust{transition:opacity .4s}
  #orbit,#pet{transition:height .65s}
- #modal.world[open]{animation:revealSky .5s cubic-bezier(.23,.67,.25,1)}
- #modal.world:not([open]){transform:none;opacity:0;transition:opacity .3s,display .3s allow-discrete}
+ #modal.world[open]{animation:none}
+ #modal.world:not([open]){display:none;transition:none}
  #modal.world::before{animation:slowLight 14s ease-in-out infinite alternate}
  #modal.world::after{animation:slowLight 16s ease-in-out infinite alternate-reverse}
  .world .sticker{animation:place .42s cubic-bezier(.23,.8,.32,1)}
 }
 @keyframes place{from{opacity:.25;scale:.62;rotate:-20deg}to{scale:1;rotate:0deg}}
-@keyframes revealSky{from{opacity:.2;clip-path:circle(5% at 50% 0%)}to{opacity:1;clip-path:circle(145% at 50% 0%)}}
 @keyframes slowLight{to{translate:7% -4%;scale:1.1}}
+
+.passage{position:fixed;inset:0;width:100%;height:100%;z-index:7;touch-action:none}
