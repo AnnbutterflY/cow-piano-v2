@@ -220,9 +220,10 @@ function listen(resume=false){
  player.preservesPitch=true
  const token=request
  function start(){
+  const attempt=player.src
   volume()
   player.play().catch(e=>{
-   if(token!==request||mode!=='listen'||e.name==='AbortError')return
+   if(attempt!==player.src||token!==request||mode!=='listen'||e.name==='AbortError')return
    if(!usingMirror&&e.name!=='NotAllowedError'){mirror();return}
    failed()
   })
