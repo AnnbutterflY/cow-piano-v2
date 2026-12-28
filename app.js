@@ -120,12 +120,12 @@ function paint(){
  hint.textContent=''
  $('theme').innerHTML=icon(dark?'sun':'moon')
  showCow()
- $('label').innerHTML=icon('pulse')
+ $('label').replaceChildren()
  const title=document.createElement('span')
  title.textContent=activeMidi?imported.name:tunes[song][0]
  $('label').append(title)
- $('tip').textContent=mode==='listen'?'划过星空，留下星光':mode==='pause'?'轻触或滑动声波，继续听':'轻触星空，开始听'
- $('surface').ariaLabel=$('tip').textContent
+ $('tip').textContent=mode==='listen'?'':mode==='pause'?'轻触或滑动声波，继续听':'轻触星空，开始听'
+ $('surface').ariaLabel=$('tip').textContent||'滑动声波'
  updateScene()
  redraw()
 }
@@ -497,14 +497,15 @@ function draw(now){
  const live=mode==='listen'&&!calm.matches
  const dt=Math.min(.05,(now-previousTime)/1000)
  previousTime=now
- energy=calm.matches?0:energy+((live?1:0)-energy)*(1-Math.exp(-dt*4))
- phase+=dt*energy
- const t=phase
+ energy=calm.matches?(mode==='listen'?1:0):energy+((live?1:0)-energy)*(1-Math.exp(-dt*4))
+ if(!calm.matches)phase+=dt*energy
+ const t=calm.matches?0:phase
  const pull=finger!==null?1:calm.matches?0:Math.exp(-Math.max(0,now-lastTouch)/850)
  const center=.5+(focusX-.5)*pull,mid=h*.5
  const pulse=live?Math.exp(-Math.abs(now-beatAt)/350):0
  pen.clearRect(0,0,w,h)
- const colors=['#ffedaa','#c4bcff','#ffe27c']
+ renderScene(t,pulse)
+ const colors=[themes[sceneIndex][2],'#c4bcff','#ffe27c']
  for(let i=0;i<32;i++){
   const x=(i*.61803+.03)%1,y=.1+.78*((i*17%31)/31)
   pen.globalAlpha=.48+.22*Math.sin(i+t*1.6)
@@ -517,7 +518,7 @@ function draw(now){
    const env=Math.exp(-12*d*d)*Math.min(1,Math.sin(u*Math.PI)*5)
    const amp=h*(.19+energy*(.07+.055*Math.sin(t*1.7)+pulse*.075)+pull*.06)
    const lift=(focusY-.5)*h*.23*pull
-   const wave=amp*Math.sin(d*31-t*2.6+j*.48)
+   const wave=amp*Math.sin(d*(22+sceneIndex%5*5)-t*(1.8+sceneIndex*.21)+j*.48)
    const y=mid+env*(wave+lift)+(j-2)*2
    pen.lineTo(x,y)
   }
@@ -592,13 +593,14 @@ compact.addEventListener('change',buildOrbit)
 buildOrbit()
 let previousMode='',previousTitle=''
 function updateScene(){
+ selectScene()
  if(previousMode!==mode){
   motion($('play').querySelector('svg'),[{scale:.62,opacity:.2,rotate:'-24deg'},{scale:1,opacity:1,rotate:'0deg'}])
   motion($('orbit').firstChild,[{scale:.84,opacity:.38},{scale:1,opacity:1}],900)
   appear($('tip'),5)
  }
  if(previousTitle!==$('label').textContent){
-  appear($('label'))
+  motion($('label').firstChild,[{opacity:0,translate:'0 -46px'},{opacity:1,translate:'0 4px',offset:.76},{opacity:1,translate:'0 0'}],680,previousTitle?0:240)
   if(previousTitle&&mode==='listen')ripple(.5,.5)
  }
  previousMode=mode
@@ -694,8 +696,7 @@ function changeSky(){
  stage.prepend(veil)
  motion(veil,[{clipPath:'circle(145% at 90% 0)'},{clipPath:'circle(0% at 90% 0)'}],740).onfinish=()=>veil.remove()
 }
-initSky()
-home()
+
 pet.onpointerup=e=>{
  if(stroke===e.pointerId&&mode!=='listen')togglePlay()
 }
@@ -741,3 +742,150 @@ function initSky(){
  }
  scene.onpointercancel=()=>{drag=null}
 }
+
+// Palette order follows tunes. A separate scene is reserved for local MIDI.
+const themes=[
+ ['#327671','#0b3040','#d5ffae'],['#4e478c','#171e54','#ffe5a3'],
+ ['#bd6558','#512c55','#ffcf70'],['#a45446','#472846','#ffd49b'],
+ ['#547eac','#263e6c','#d4f1ff'],['#8d577e','#39264b','#ffdac6'],
+ ['#3e6685','#102842','#d2faff'],['#994d72','#432149','#ffbed7'],
+ ['#425980','#19223d','#bdcffc'],['#4b598b','#202647','#bdf1e5']
+]
+const backdrop=$('scenery'),brush=backdrop.getContext('2d'),stage=document.querySelector('.stage')
+let sceneIndex=-1,W=0,H=0,cx=0,cy=0
+function stepSong(direction){
+ const order=[6,7,8,0,1,2,3,4,5]
+ home()
+ activeMidi=false
+ song=order[(order.indexOf(song)+direction+order.length)%order.length]
+ save('song',song)
+ listen()
+}
+function selectScene(){
+ const index=activeMidi?9:song
+ if(index===sceneIndex)return
+ const [haze,sky,light]=themes[index]
+ const before=getComputedStyle($('nightfall')).backgroundImage
+ stage.style.setProperty('--haze',haze)
+ stage.style.setProperty('--sky',sky)
+ stage.style.setProperty('--light',light)
+ if(sceneIndex!==-1&&moving()){
+  const old=document.createElement('div')
+  old.style.cssText='position:absolute;inset:0;z-index:-1;pointer-events:none'
+  old.style.backgroundImage=before
+  $('nightfall').after(old)
+  const origin=cx+'px '+cy+'px'
+  motion(old,[{clipPath:'circle(150% at '+origin+')'},{clipPath:'circle(0% at '+origin+')'}],1050).onfinish=()=>old.remove()
+  motion(backdrop,[{clipPath:'circle(0% at '+origin+')',opacity:0},{clipPath:'circle(150% at '+origin+')',opacity:1}],1200)
+ }
+ sceneIndex=index
+}
+function sizeScene(){
+ const scale=Math.min(devicePixelRatio,1.5)
+ W=backdrop.clientWidth;H=backdrop.clientHeight
+ backdrop.width=Math.round(W*scale);backdrop.height=Math.round(H*scale)
+ brush.setTransform(scale,0,0,scale,0,0)
+ const a=document.querySelector('.art').getBoundingClientRect(),b=stage.getBoundingClientRect()
+ cx=a.left-b.left+a.width/2;cy=a.top-b.top+a.height/2
+ redraw()
+}
+const sin=Math.sin,cos=Math.cos
+function dot(x,y,r){
+ brush.beginPath();brush.arc(x,y,r,0,tau);brush.fill()
+}
+function renderScene(t,pulse){
+ const g=brush,k=sceneIndex
+ if(k<0||!W||!H)return
+ g.clearRect(0,0,W,H)
+ if(!energy)return
+ g.save()
+ const alpha=energy*(dark?.6:1)
+ const light=themes[k][2]
+ g.fillStyle=g.strokeStyle=light
+ g.lineCap='round'
+ const count=Math.min(72,Math.round(W/16)+16)
+ const radius=Math.hypot(W,H)
+ if(k===2){ // A sunrise with rotating shafts of light.
+  g.save();g.translate(cx,cy);g.rotate(t*.042)
+  for(let i=0;i<28;i++){
+   g.rotate(tau/28)
+   g.globalAlpha=alpha*(.055+.024*sin(t+i)+.024*pulse)
+   g.beginPath();g.moveTo(0,0);g.lineTo(radius,-radius*.04);g.lineTo(radius,radius*.04);g.fill()
+  }
+  g.restore()
+ }
+ if(k===0||k===5){ // Wind moving through the meadow, or across the sky.
+  for(let j=0;j<6;j++){
+   g.globalAlpha=alpha*(.1+j*.018)
+   g.beginPath()
+   for(let x=0;x<=W+6;x+=6){
+    const y=H*(k===0?.78+j*.04:.24+j*.08)+sin(x*.007+t*.42+j*.5)*H*.055+cos(x*.012-t*.32)*14
+    g.lineTo(x,y)
+   }
+   if(k===0){g.lineTo(W,H);g.lineTo(0,H);g.fill()}else g.stroke()
+  }
+ }
+ for(let i=0;i<count;i++){
+  const u=(i*.618034+.14)%1,v=(i*.3713+.08)%1,s=.45+(i%7)/9
+  let x=W*u,y=H*v
+  g.globalAlpha=alpha*(.28+.13*sin(i+t*1.45)+pulse*.08)
+  g.lineWidth=1
+  switch(k){
+   case 0: // Fireflies
+    x+=30*cos(t*s+i);y=H*(.42+v*.6)+42*sin(.7*t+i)
+    dot(x,y,s*2.7);g.globalAlpha*=.23;dot(x,y,s*9);break
+   case 1: { // Meteor trails
+    if(i>10)continue
+    const f=(u+t*(.083+.008*(i%4)))%1
+    x=(v*W*1.6+W*.2)-f*H*.86;y=H*(f*1.35-.12)
+    g.globalAlpha=alpha*.74*sin(f*Math.PI)
+    for(let j=0;j<16;j++){
+     dot(x+j*3,y-j*4,j===0?2.6+pulse:1.15-j*.06)
+     g.globalAlpha*=.91
+    }
+    break
+   }
+   case 2: // Rising motes
+    dot(x+sin(i+t)*12,H*(1-(v+t*.035*s)%1),s*3);break
+   case 3: { // Two alternating trails of pawprints
+    if(i>=18)continue
+    const f=(Math.floor(i/2)/9+t*.042)%1
+    g.save();g.translate(W*(i%2?.87:.13)+sin(f*tau*1.5)*W*.08+(i%4<2?9:-9),H*(1-f))
+    g.rotate(.48*cos(f*tau*1.5));g.globalAlpha=alpha*.48*Math.sin(f*Math.PI)
+    dot(0,3,5);for(let n=-1;n<2;n++)dot(n*6,-5+Math.abs(n)*2,2.6)
+    g.restore();break
+   }
+   case 4: // Clouds at several depths
+    if(i>11)continue
+    x=((u+t*.013*s)%1)*(W+210)-105
+    g.save();g.translate(x,y+sin(t*.38+i)*12);g.scale(s,s);g.globalAlpha=alpha*.22
+    g.beginPath();g.moveTo(-59,12);g.bezierCurveTo(-90,-2,-62,-33,-39,-22);g.bezierCurveTo(-28,-65,20,-56,28,-25);g.bezierCurveTo(64,-38,82,5,53,12);g.closePath();g.fill();g.restore();break
+   case 5: // Windborne letters
+    if(i>14)continue
+    g.save();g.translate((W+90)*((u+t*.032*s)%1)-45,y+sin(t+i)*24);g.rotate(sin(i+t*.6)*.42);g.scale(s,s)
+    g.strokeRect(-12,-8,24,16);g.beginPath();g.moveTo(-12,-8);g.lineTo(0,1);g.lineTo(12,-8);g.stroke();g.restore();break
+   case 6: // Cascading strings
+    x=W*(i+.5)/count;y=H*((v+t*.1*s)%1)
+    g.globalAlpha=alpha*.13;g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()
+    g.globalAlpha=alpha*.58;dot(x,y,2+pulse*2);g.fillRect(x-.6,y-44,1.2,44);break
+   case 7: // Waltzing petals
+    g.save();g.translate(x+35*cos(i+t*.8),H*((v+t*.057*s)%1));g.rotate(i+t*s)
+    g.scale(.8+.5*cos(i+t),1);g.beginPath();g.ellipse(0,0,5*s,12*s,0,0,tau);g.fill();g.restore();break
+   case 8: { // Rain and expanding ripples
+    const f=(v+t*.23*s)%1,level=H*(.2+u*.8)
+    x=W*((i*.2413)%1)
+    g.beginPath()
+    if(f<.68){y=level*f/.68;g.moveTo(x,y);g.lineTo(x+3,y-16)}
+    else{const a=(f-.68)/.32;g.globalAlpha*=1-a;g.ellipse(x,level,48*a,14*a,0,0,tau)}
+    g.stroke();break
+   }
+   default: // Imported MIDI
+    g.beginPath();g.arc(cx,cy,(i+1)*radius/count,t*.2+i,t*.2+i+Math.PI*.68);g.stroke()
+  }
+ }
+ g.restore()
+}
+new ResizeObserver(sizeScene).observe(backdrop)
+initSky()
+home()
+sizeScene()
