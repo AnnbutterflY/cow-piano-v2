@@ -54,6 +54,7 @@ let saved=true
 function read(k,f){try{return JSON.parse(localStorage.getItem('moo-'+k))??f}catch{return f}}
 function save(k,v){try{localStorage.setItem('moo-'+k,JSON.stringify(v))}catch{saved=false}}
 let song=read('song',1),prefs=read('prefs',{soft:true,bed:false,speed:1,time:0,lower:false}),log=read('log',[]),dark=read('night',false)
+if(prefs.time===1)prefs.time=0
 let imported=null,activeMidi=false,originTime=0,rate=1,groupBus
 const full=()=>prefs.solo!==1
 let mode='',pos=0,timer,end=0,ctx,bus,voices=new Set()
@@ -124,6 +125,7 @@ function paint(){
  const title=document.createElement('span')
  title.textContent=activeMidi?imported.name:tunes[song][0]
  $('label').append(title)
+ nowInfo()
  $('tip').textContent=mode==='listen'?'':mode==='pause'?'轻触或滑动声波，继续听':'轻触星空，开始听'
  $('surface').ariaLabel=$('tip').textContent||'滑动声波'
  updateScene()
@@ -133,7 +135,7 @@ function night(){dark=!dark;save('night',dark);paint();if(dark&&!mode)showCow(9,
 function home(){
  stop();mode='';paint()
 }
-function togglePlay(){mode==='listen'?pause():listen(mode==='pause')}
+function togglePlay(){if(!mode&&!activeMidi)selected(song);mode==='listen'?pause():listen(mode==='pause')}
 function listen(resume=false){
  stop();audio();mode='listen';if(!resume)pos=0
  if(prefs.time)end=Date.now()+prefs.time*60000
@@ -251,11 +253,129 @@ const credits=['巴赫 · BWV 846','佩措尔德 · BWV Anh. 114','佩措尔德 
 tunes.push(['C大调前奏曲'],['G大调小步舞曲'],['G小调小步舞曲'])
 const duos=[null,star,joy,tiger,null,null,prelude,major,minor]
 const scores=tunes.map(([name,...parts])=>parts.join(''))
+// Original piano miniatures. Each row gives the mood, pulse, meter, tonic,
+// harmonic pattern and two eight-degree phrases. Degrees are relative to tonic.
+const moods=['平静','温暖','轻快','愉悦','思念','放松']
+const sketches=[
+ ['萤火小径',0,68,4,60,0,'0245432154321020'],
+ ['晒过的棉被',1,72,3,62,1,'4202456543212024'],
+ ['青柠汽水',2,94,4,60,2,'0247542465754202'],
+ ['向阳花园',3,96,4,65,3,'4576542024357542'],
+ ['旧车站',4,66,3,57,4,'4201234256423102'],
+ ['海盐泡沫',5,62,4,62,5,'0142454246754210'],
+ ['远山入梦',0,58,3,60,2,'7542021454201240'],
+ ['炉边故事',1,69,4,65,3,'2042354245675421'],
+ ['林间单车',2,92,3,62,1,'0242457564203520'],
+ ['橘子游园会',3,100,4,60,5,'2457542057124542'],
+ ['明信片背面',4,70,4,59,0,'5423102346754312'],
+ ['绵绵雨',5,64,3,60,4,'2453201254352010'],
+ ['一池月色',0,60,4,64,3,'0475420257654201'],
+ ['午后的猫',1,74,3,60,0,'2454201465423240'],
+ ['风筝越过屋顶',2,88,4,65,4,'0476574254320242'],
+ ['糖果列车',3,96,3,62,2,'0245754257642042'],
+ ['纸船漂远',4,64,4,57,5,'2543210254675421'],
+ ['落在肩头的雪',5,56,4,60,1,'7545242042312102'],
+ ['松针上的露珠',0,66,3,62,5,'0214245045432124'],
+ ['烤栗子',1,76,4,63,2,'2420543246754320'],
+ ['跳格子',2,98,4,62,3,'0242042754245765'],
+ ['晴天邮局',3,88,3,60,0,'4202457420546754'],
+ ['深蓝站台',4,72,3,60,1,'6542431054201231'],
+ ['白帆',5,63,4,65,4,'2457643242102450'],
+ ['听竹',0,61,4,62,1,'0242024575424502'],
+ ['一盏小灯',1,67,3,65,5,'2045421024576542'],
+ ['山雀来访',2,95,3,60,0,'4247542054572042'],
+ ['彩虹口袋',3,102,4,62,1,'2454576275420245'],
+ ['慢慢走回家',4,68,4,59,2,'2032453201246542'],
+ ['浅滩',5,60,3,64,0,'4201245654202420'],
+ ['夜航',0,65,4,58,4,'0246542054564210'],
+ ['蜂蜜牛奶',1,70,4,60,4,'3254202412457420'],
+ ['小溪转了弯',2,90,4,64,5,'0245642475423542'],
+ ['草地野餐',3,92,3,65,4,'4257242054320457'],
+ ['未寄出的信',4,62,3,57,3,'4321024565423101'],
+ ['雾中的岛',5,58,4,62,2,'0457420154204532'],
+ ['星河慢慢',0,63,3,65,3,'2457540254210241'],
+ ['围巾里的风',1,73,4,62,0,'2024543267542045'],
+ ['蒲公英旅行',2,86,3,63,2,'0245756420424572'],
+ ['蓝莓圆舞曲',3,94,3,64,5,'4202457456424201'],
+ ['窗边的晚安',5,55,4,60,3,'5420241024543210']
+]
+const harmony=['05341040','03253440','01532540','03541240','05234140','03251040']
+const originals=[
+ [0,63,4,60,0],[1,61,4,65,1],[3,88,4,62,2],[2,92,4,65,3],[5,63,4,60,4],
+ [4,63,4,60,5],[0,68,4,60,6],[2,90,3,67,7],[4,74,3,67,8]
+]
+const library=originals.map(([mood,bpm,meter,key,scene])=>({mood,bpm,meter,key,scene}))
+function compose(row,id){
+ const [name,mood,bpm,meter,key,pattern,seed]=row
+ const scale=mood===4?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11]
+ const pitch=d=>key+12*Math.floor(d/7)+scale[(d%7+7)%7]
+ const ms=30000/bpm,beats=meter*2
+ const sections=Math.max(8,Math.ceil(151000/(ms*8*beats)))
+ const lead=[],left=[],inner=[]
+ const rhythms=meter===3?[[0,2,4],[0,3,4],[0,1,2,4],[0,2,5]]:[[0,2,4,6],[0,3,4,6],[0,2,3,5,6],[0,2,4,7]]
+ const motif=Array.from(seed,Number)
+ const shapes=[[0,4,7,4],[0,7,2,4],[0,4,2,7],[0,2,4,2]]
+ for(let section=0;section<sections;section++){
+  const ending=section===sections-1,bridge=section%4===2&&!ending
+  const line=harmony[(pattern+(bridge?2:section%4===1?1:0))%6]
+  for(let bar=0;bar<8;bar++){
+   const root=Number(line[bar]),base=lead.length
+   const rhythm=rhythms[(bar+id+section)%4]
+   const theme=(bridge?8:0)+bar%4*2
+   const degree=n=>motif[(theme+n+(bar>=4?8:0))%16]
+   for(let j=0;j<beats;j++){lead.push([]);left.push([]);inner.push([])}
+   if(ending&&bar===7){
+    lead[base]=[pitch(0)];left[base]=[pitch(-7)];inner[base]=[pitch(-5),pitch(-3)]
+    continue
+   }
+   rhythm.forEach((at,n)=>{
+    let d=degree(n)
+    if(bridge)d=7-d
+    if(section%4===3&&n>0)d+=n%2?1:-1
+    if(section>=4&&!ending&&n>0)d+=motif[(section+bar+n)%16]%3-1
+    if(n===0){
+     // Resolve accented notes to a nearby chord tone.
+     d=[root-3,root-5,root,root+2,root+4,root+7].reduce((a,b)=>Math.abs(a-d)<=Math.abs(b-d)?a:b)
+    }
+    if(bar===7&&n===rhythm.length-1)d=ending?0:2
+    lead[base+at]=[pitch(d)]
+   })
+   const shape=shapes[(pattern+section)%4]
+   for(let b=0;b<meter;b++){
+    if((mood===0||mood===5)&&section%3===0&&b===1)continue
+    left[base+2*b]=[pitch(root-14+shape[b]+(root<3?7:0))]
+   }
+   if(section>0&&(!ending||bar<5)){
+    inner[base+beats-2]=[pitch(root-5)]
+    if(bridge||section%4===3)inner[base+1]=[pitch(root-3)]
+   }
+  }
+ }
+ tunes.push([name]);duos.push({ms,lead,left,inner})
+ const worlds=[[0,6,1],[1,5,2],[3,4,7],[2,7,3],[5,8,6],[4,0,8]]
+ library.push({mood,bpm,meter,key,scene:worlds[mood][Math.floor(id/6)%3]})
+}
+sketches.forEach(compose)
+const order=[6,7,8,0,1,2,3,4,5,...sketches.map((_,i)=>i+9)]
+const plans=library.map((track,i)=>{
+ const piece=duos[i],length=piece?piece.lead.length:scores[i].length,ms=piece?piece.ms:480
+ const passes=Math.ceil(150000/(length*ms))
+ return {ms,length,passes,total:length*passes}
+})
+function duration(i){
+ const seconds=Math.floor(plans[i].total*plans[i].ms/(1000*prefs.speed))
+ return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
+}
+function variation(){
+ const pass=Math.floor(pos/plans[song].length)
+ return pass===plans[song].passes-1?0:[0,-2,2,-5,0,3,-3,2][pass%8]
+}
+
 let deadline=0
 function ensemble(piece){
- const i=pos++,ms=piece.ms/prefs.speed
+ const shift=variation(),i=pos++%piece.lead.length,ms=piece.ms/prefs.speed
  const lead=piece.lead[i][0]
- if(lead!=null)note(lead-60)
+ if(lead!=null)note(lead-60+shift)
  if(full()){
   const struck=new Set([lead])
   for(const lane of [piece.echo,piece.inner,piece.left]){
@@ -263,7 +383,7 @@ function ensemble(piece){
    for(const n of lane[i]){
     if(struck.has(n))continue
     struck.add(n)
-    note(n-60,false,piece.flow ? .7 : lane===piece.echo ? .58 : .46)
+    note(n-60+shift,false,piece.flow ? .7 : lane===piece.echo ? .58 : .46)
    }
   }
  }
@@ -275,16 +395,17 @@ function tick(){
  if(end&&Date.now()>=end){home();showCow(9,3500);return}
  volume();hint.textContent=end?'剩余 '+Math.ceil((end-Date.now())/60000)+' 分钟 · 结束时渐弱':''
  const piece=duos[song], seq=piece?piece.lead:scores[song]
- if(pos>=seq.length){
+ if(pos>=plans[song].total){
   if(!end){mode='';pos=0;paint();showCow(5,1800);return}
   pos=0
  }
  if(piece)return ensemble(piece)
  const step=480
- const q=seq[pos]
- if(q!==' '){note(pitches[+q]);if(full()&&prefs.bed&&pos%(step<480?8:4)===0)note(pitches[+q]-12,true)}
+ const shift=variation(),q=seq[pos%seq.length]
+ if(q!==' '){note(pitches[+q]+shift);if(full()&&prefs.bed&&pos%4===0)note(pitches[+q]+shift-12,true)}
  pos++
- timer=setTimeout(tick,step/prefs.speed)
+ const now=performance.now();deadline=Math.max(deadline,now-40)+step/prefs.speed
+ timer=setTimeout(tick,Math.max(1,deadline-now))
 }
 function pause(){stop();mode='pause';paint()}
 
@@ -303,29 +424,105 @@ function show(title,html){
  panelMotion(title,inside)
 }
 modal.onclick=e=>{if(e.target===modal&&!(e.clientX>=modal.getBoundingClientRect().left&&e.clientX<=modal.getBoundingClientRect().right&&e.clientY>=modal.getBoundingClientRect().top&&e.clientY<=modal.getBoundingClientRect().bottom))modal.close()}
-function songs(){
- show('我的曲单','<input id="localMid" type="file" hidden accept=".mid,.midi" onchange="loadMidi(this.files[0])"><div class="row"><button class="pill blue" onclick="document.getElementById(\'localMid\').click()">导入 MIDI</button><button id="mine" class="pill" onclick="midiPanel()"></button></div><small id="midError" role="status"></small>'+'<small>'+(read('song',null)===null?'选一首，听小牛弹。':'上次选择了《'+tunes[song][0]+'》')+'</small>'+[6,7,8,0,1,2,3,4,5].map(i=>`<button class="item" onclick="home();activeMidi=false;song=${i};save('song',song);modal.close();listen()"><span>${tunes[i][0]}${i>=6?"<small>"+credits[i-6]+"</small>":""}</span> ${!activeMidi&&i===song&&mode==='listen'?'正在播放':icon('listen')}</button>`).join('')+'<small>选择后立即播放。导入的 MIDI 仅本次使用。</small>')
- if(!activeMidi)$('content').querySelectorAll('button.item')[[6,7,8,0,1,2,3,4,5].indexOf(song)]?.setAttribute('aria-current','true')
- $('mine').style.display=imported?'':'none';if(imported)$('mine').textContent=imported.name
+let favorites=new Set(read('favorites',[]))
+let picks=read('picks',[]),filterMood=-1,onlyHearts=false
+function selected(i){
+ picks=[i,...picks].slice(0,100)
+ save('picks',picks)
 }
+// Interval histograms retain melodic direction even when the key changes.
+const contours=library.map((_,i)=>{
+ const line=duos[i]?duos[i].lead.map(c=>c[0]).filter(Number.isFinite):Array.from(scores[i].replaceAll(' ',''),q=>pitches[+q])
+ const bins=Array(15).fill(0)
+ for(let j=1;j<line.length;j++)bins[7+Math.max(-7,Math.min(7,line[j]-line[j-1]))]++
+ return bins.map(n=>n/Math.max(1,line.length-1))
+})
+function suggestions(){
+ const counts=new Map()
+ for(const id of picks)if(library[id])counts.set(id,(counts.get(id)||0)+1)
+ const repeated=[...counts].filter(([,n])=>n>=2)
+ if(!repeated.length)return []
+ const score=id=>repeated.reduce((sum,[source,n])=>{
+  const a=library[id],b=library[source]
+  const match=(a.mood===b.mood?8:0)+(a.meter===b.meter?2:0)+(a.scene===b.scene?1:0)+Math.max(0,3-Math.abs(a.bpm-b.bpm)/6)+(a.key===b.key?1:0)
+  const overlap=contours[id].reduce((s,p,j)=>s+Math.min(p,contours[source][j]),0)
+  return sum+(match+overlap*7)*Math.sqrt(n)
+ },0)
+ return order.filter(i=>!repeated.some(([id])=>id===i)&&i!==song)
+  .sort((a,b)=>score(b)-score(a)).slice(0,3)
+}
+function heart(i){
+ const on=favorites.has(i)
+ return '<button class="heart" data-heart="'+i+'" aria-label="'+(on?'取消收藏':'收藏')+tunes[i][0]+'" aria-pressed="'+on+'"><svg viewBox="0 0 24 24" width="22" height="22" fill="'+(on?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.8"><path d="M12 21 3.3 12.4C-2 5.7 6.2-.9 12 5.5 17.8-.9 26 5.7 20.7 12.4Z"/></svg></button>'
+}
+function nowInfo(){
+ $('playingInfo').innerHTML=activeMidi?'':tag(song)+'<span>'+duration(song)+'</span>'+heart(song)
+}
+document.addEventListener('click',e=>{
+ const button=e.target.closest('[data-heart]')
+ if(!button)return
+ const id=Number(button.dataset.heart)
+ if(favorites.has(id))favorites.delete(id)
+ else favorites.add(id)
+ save('favorites',[...favorites])
+ nowInfo()
+ if($('trackRows')&&modal.open){
+  const y=$('content').scrollTop
+  listTracks()
+  $('content').scrollTop=y
+ }
+ const next=(modal.open?modal:$('playingInfo')).querySelector('[data-heart="'+id+'"]')
+ if(e.detail===0)next?.focus({preventScroll:true})
+ motion(next,[{scale:.75},{scale:1.18,offset:.6},{scale:1}],320)
+})
+function tag(id){
+ const m=library[id].mood
+ return '<span class="tag tone'+m+'">'+moods[m]+'</span>'
+}
+function chooseSong(id){
+ home();activeMidi=false;song=id;save('song',song);selected(song)
+ if(modal.open)modal.close()
+ listen()
+}
+function listTracks(){
+ const query=$('searchTune').value.trim().toLowerCase()
+ const ids=order.filter(i=>(!onlyHearts||favorites.has(i))&&(filterMood===-1||library[i].mood===filterMood)&&(tunes[i][0]+(credits[i-6]||'')).toLowerCase().includes(query))
+ const rec=onlyHearts||query||filterMood!==-1?[]:suggestions()
+ const rows=ids=>ids.map(i=>'<div class="track"><button class="item" data-track="'+i+'" aria-current="'+(!activeMidi&&i===song)+'" onclick="chooseSong('+i+')"><span class="trackName">'+tunes[i][0]+(credits[i-6]?'<small>'+credits[i-6]+'</small>':'')+'</span>'+tag(i)+'<time>'+duration(i)+'</time></button>'+heart(i)+'</div>').join('')
+ $('trackRows').innerHTML=(rec.length?'<h3>为你推荐</h3><small>根据你常选的旋律、情绪和节奏</small>'+rows(rec)+'<h3>更多曲目</h3>':'')+rows(ids.filter(id=>!rec.includes(id)))+
+ (ids.length?'':'<p>'+(onlyHearts&&!favorites.size?'轻点曲目旁的爱心，就能在这里找到它。':'没有匹配的曲目，试试其他筛选条件。')+'</p>')
+ $('allTracks').textContent='全部 '+library.length
+ $('myLikes').textContent='收藏 '+favorites.size
+ $('myLikes').setAttribute('aria-pressed',String(onlyHearts))
+ $('allTracks').setAttribute('aria-pressed',String(!onlyHearts))
+ document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.filter===filterMood)))
+}
+function songs(){
+ filterMood=-1;onlyHearts=false
+ show('我的曲单','<div class="catalog"><div class="tabs"><button id="allTracks" onclick="onlyHearts=false;listTracks()"></button><button id="myLikes" onclick="onlyHearts=true;listTracks()"></button><button onclick="document.getElementById(&quot;localMid&quot;).click()">导入 MIDI</button></div><input type="file" hidden id="localMid" accept=".mid,.midi" onchange="loadMidi(this.files[0])"><button id="mine" class="pill" onclick="midiPanel()"></button><small id="midError" role="status"></small><input type="search" id="searchTune" aria-label="搜索曲名或作曲家" placeholder="搜索曲名或作曲家" oninput="listTracks()"><div class="filters">'+['不限',...moods].map((m,i)=>'<button data-filter="'+(i-1)+'" onclick="filterMood='+(i-1)+';listTracks()"><span class="tag tone'+(i-1)+'">'+m+'</span></button>').join('')+'</div></div><div id="trackRows"></div><small>点曲名立即播放。收藏与最近 100 次选曲仅保存在本机，重复选择后会推荐相近的旋律。导入的 MIDI 仅本次可用。</small>')
+ $('mine').style.display=imported?'':'none';if(imported)$('mine').textContent=imported.name
+ listTracks()
+}
+
 function select(label,k,items,value){
  return '<label>'+label+'<select id="'+k+'">'+items.map(([v,s])=>'<option value="'+v+'" '+(v==value?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'
 }
 function settings(){
- show('听感调节','<label>音量<input type="range" id="gain" min="0" max="100" value="'+vol.value+'" oninput="this.nextElementSibling.value=this.value+&quot;%&quot;"><output>'+vol.value+'%</output></label>'+select('音色','soft',[[1,'柔一点'],[0,'清脆']],+prefs.soft)+select('播放声部','solo',[[0,'全部声部'],[1,'只听主旋律']],prefs.solo||0)+(activeMidi?trackControls():!duos[song]?select('伴奏','bed',[[0,'关闭'],[1,'轻柔长音']],+prefs.bed):'')+select('音调','lower',[[0,'原调'],[1,'低八度']],+prefs.lower)+select('速度','speed',[[.75,'慢一点'],[1,'原速'],[1.2,'快一点']],prefs.speed)+select('陪听定时','time',[[0,'播放一遍'],[1,'1 分钟'],[5,'5 分钟'],[15,'15 分钟'],[30,'30 分钟']],prefs.time)+'<small>定时播放会整首循环，应用设置或继续播放时重新计时，最后 8 秒渐弱。切到后台将停声。</small><button class="pill blue" onclick="applyPrefs()">应用设置</button>')
+ show('听感调节','<label>音量<input type="range" id="gain" min="0" max="100" value="'+vol.value+'" oninput="this.nextElementSibling.value=this.value+&quot;%&quot;"><output>'+vol.value+'%</output></label>'+select('音色','soft',[[1,'柔一点'],[0,'清脆']],+prefs.soft)+select('播放声部','solo',[[0,'全部声部'],[1,'只听主旋律']],prefs.solo||0)+(activeMidi?trackControls():!duos[song]?select('伴奏','bed',[[0,'关闭'],[1,'轻柔长音']],+prefs.bed):'')+select('音调','lower',[[0,'原调'],[1,'低八度']],+prefs.lower)+select('速度','speed',[[.75,'慢一点'],[1,'原速'],[1.2,'快一点']],prefs.speed)+select('陪听定时','time',[[0,'播放一遍'],[5,'5 分钟'],[15,'15 分钟'],[30,'30 分钟']],prefs.time)+'<small>定时播放会整首循环，应用设置或继续播放时重新计时，最后 8 秒渐弱。切到后台将停声。</small><button class="pill blue" onclick="applyPrefs()">应用设置</button>')
  if(activeMidi)trackNames()
 }
 function applyPrefs(){
  vol.value=+$('gain').value;volume()
  if(activeMidi)readTracks()
  for(const k of ['solo','soft','bed','duo','lower','speed','time'])if($(k))prefs[k]=+$(k).value
- save('prefs',prefs);modal.close()
+ save('prefs',prefs);modal.close();nowInfo()
  if(mode==='listen')listen(true)
  appear($('tune'),4)
 }
 const fields=[['听到的声音','说不清','蝉鸣声','嗡嗡声','嘶嘶声','其他'],['声音高低','说不清','偏低','中等','偏高'],['近一周的影响','说不清','没有影响','有些困扰','比较困扰','非常困扰']]
 function record(){
- show('此刻，耳鸣有多困扰你？','<div class="moods">'+['轻微','有些困扰','很困扰'].map((v,i)=>'<button class="mood" aria-pressed="false" onclick="pickMood(this)"><img src="'+[5,8,6][i]+'.webp" alt=""><span>'+v+'</span></button>').join('')+'</div><div class="row"><button class="pill blue" id="saveMood" disabled onclick="addLog(this.value)">保存记录</button><button class="pill" onclick="details()">详细记录</button></div><small>仅保存在当前浏览器中。</small>')
+ show('此刻，耳鸣有多困扰你？','<div class="moods">'+['轻微','有些困扰','很困扰'].map((v,i)=>'<button class="mood" aria-pressed="false" onclick="pickMood(this)"><img src="'+[5,8,6][i]+'.webp" alt=""><span>'+v+'</span></button>').join('')+'</div><textarea id="memo" rows="2" maxlength="280" placeholder="写一句此刻的感受（选填）" aria-label="此刻的感受"></textarea><div class="row"><button class="pill blue" id="saveMood" disabled onclick="addLog(this.value)">保存记录</button><button class="pill" onclick="details()">详细记录</button></div><small>仅保存在当前浏览器中。</small>')
+ stickerPicker()
 }
 function pickMood(b){
  for(const el of document.querySelectorAll('.mood'))el.setAttribute('aria-pressed',String(el===b))
@@ -334,23 +531,136 @@ function pickMood(b){
  $('saveMood').value='此刻耳鸣 · '+b.textContent
 }
 function details(){
- show('记录耳鸣感受',fields.map(([q,...opts],i)=>select(q,'q'+i,opts.map(x=>[x,x]),'')).join('')+'<small>按感受填写就好。这是个人记录，不用于诊断。只保存在这台设备的当前浏览器中。</small><div class="row"><button class="pill blue" onclick="addLog(fields.map((_,i)=>$(\'q\'+i).value).join(\' · \'))">保存记录</button><button class="pill" onclick="modal.close()">跳过</button></div>')
+ const decal=document.querySelector('#decals [aria-pressed=true]')
+ const draft=$('memo')?.value||'',level=$('saveMood')?.value||''
+ show('记录耳鸣感受',fields.map(([q,...opts],i)=>select(q,'q'+i,opts.map(x=>[x,x]),'')).join('')+'<textarea id="memo" rows="2" maxlength="280" placeholder="写一句此刻的感受（选填）" aria-label="此刻的感受"></textarea><small>按感受填写就好。这是个人记录，不用于诊断。只保存在这台设备的当前浏览器中。</small><div class="row"><button class="pill blue" onclick="addLog(fields.map((_,i)=>$(\'q\'+i).value).join(\' · \'))">保存记录</button><button class="pill" onclick="modal.close()">跳过</button></div>')
+ stickerPicker(decal?+decal.dataset.decal:-1)
+ $('memo').value=draft;$('memo').dataset.level=level
 }
 function feedback(){
  if(mode==='listen')pause()
  vol.value=Math.min(+vol.value,12);volume()
  show('先歇一会儿','<img src="6.webp" alt="抱抱"><p>琴声已停。愿意记下刚才的感受吗？</p><div class="row">'+['太响','太尖','太重复','今天不想听'].map(v=>`<button class="pill" onclick="addLog('《'+(activeMidi?imported.name:tunes[song][0])+'》 · ${v}')">${v}</button>`).join('')+'</div>')
 }
+const decals=['暖阳','云朵','月牙','小花','星星','爱心']
+function sticker(n){
+ const paths=[
+  '<g stroke="#f2a737" stroke-width="4" stroke-linecap="round">'+Array.from({length:10},(_,i)=>'<path transform="rotate('+i*36+' 24 24)" d="M24 3v4"/>').join('')+'</g><circle cx="24" cy="24" r="14" fill="#ffcf58"/>',
+  '<path d="M11 37a10 10 0 0 1-1-20Q13 5 25 8q8 1 10 11a9 9 0 0 1 1 18Z" fill="#92d6f1"/>',
+  '<path d="M30 3A21 21 0 1 0 45 28Q22 30 30 3Z" fill="#ffc972"/><path d="m37 5 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="#ad96e9"/>',
+  Array.from({length:6},(_,i)=>'<ellipse transform="rotate('+i*60+' 24 24)" cx="24" cy="12" rx="9" ry="11" fill="#ff9db5"/>').join('')+'<circle cx="24" cy="24" r="11" fill="#fff0a0"/>',
+  '<path d="M21 5q3-6 6 0l5 10 11 2q6 1 1 6l-8 8 2 11q1 5-5 2l-9-5-10 5q-5 2-4-3l2-11-9-8q-4-4 2-5l11-2Z" fill="#b6a6fa"/>',
+  '<path d="M24 43C-18 17 11-5 24 12 37-5 66 17 24 43" fill="#ff9183"/>'
+ ]
+ return '<svg class="sticker" viewBox="0 0 48 48" aria-hidden="true">'+paths[n]+'<g transform="translate('+(n===2?'-6 3':'0 0')+')" fill="#442f4a"><circle cx="19" cy="23" r="1.8"/><circle cx="29" cy="23" r="1.8"/><path d="M21 27q3 4 6 0" stroke="#442f4a" fill="none" stroke-width="1.8" stroke-linecap="round"/></g></svg>'
+}
+function stickerPicker(chosen=-1){
+ const wrap=document.createElement('div');wrap.id='decals'
+ wrap.innerHTML=decals.map((s,i)=>'<button aria-label="'+s+'贴纸" aria-pressed="'+(i===chosen)+'" data-decal="'+i+'">'+sticker(i)+'</button>').join('')
+ wrap.addEventListener('click',e=>{
+  const btn=e.target.closest('button')
+  if(!btn)return
+  for(const el of wrap.children)el.setAttribute('aria-pressed',String(el===btn))
+  motion(btn.firstChild,[{scale:.65,rotate:'-15deg'},{scale:1.14,offset:.65},{scale:1,rotate:'0deg'}],360)
+ })
+ $('memo').before(wrap)
+}
+const pad2=n=>String(n).padStart(2,'0')
+const dayKey=d=>[d.getFullYear(),pad2(d.getMonth()+1),pad2(d.getDate())].join('-')
+function defaultDecal(s){
+ if(/非常困扰|很困扰|太尖|太响/.test(s))return 5
+ if(/有些困扰|比较困扰/.test(s))return 1
+ if(/轻微|没有影响/.test(s))return 0
+ return 4
+}
+function entryData(entry){
+ if(typeof entry!=='string')return entry
+ const [stamp,...parts]=entry.split(' | '),content=parts.join(' | ')||stamp
+ const found=stamp.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/)
+ const time=stamp.match(/(?:上午|下午)?\s*\d{1,2}:\d{2}(?::\d{2})?/)
+ return {day:found?found[1]+'-'+pad2(found[2])+'-'+pad2(found[3]):'',time:time?.[0]||stamp,content,decal:defaultDecal(content)}
+}
 function addLog(v){
- log.unshift(new Date().toLocaleString('zh-CN')+' | '+v);save('log',log);records()
- const entry=$('logs').firstChild
- entry.classList.add('saved')
- appear(entry,-12)
+ const now=new Date(),memo=$('memo')
+ const parts=v.split(' · ')
+ const details=parts.length===3&&fields.every((f,i)=>f.includes(parts[i]))?parts.map((part,i)=>fields[i][0]+'　'+part).join('\n'):v
+ const content=[memo?.dataset.level,details].filter(Boolean).join('\n')
+ const chosen=document.querySelector('#decals [aria-pressed=true]')
+ log.unshift({day:dayKey(now),time:now.toTimeString().slice(0,8),content,decal:chosen?+chosen.dataset.decal:defaultDecal(content),memo:memo?.value.trim()||''})
+ save('log',log)
+ records()
+ appear(document.querySelector('.day.selected .sticker'),-15)
 }
-function records(confirm=false){
- show('耳鸣日记','<div class="row"><button class="pill blue" onclick="record()">记录耳鸣感受</button>'+(log.length?`<button class="pill" onclick="${confirm?"log=[];save('log',log);records()":"records(true)"}">${confirm?'确认清空':'清空记录'}</button>`:'')+'</div><p>'+(saved?'只保存在当前浏览器，清除浏览器数据后会丢失。':'当前浏览器无法保存，仅本次有效。')+'</p>'+(log.length?'':'<img src="8.webp" alt="我在听"><p>还没有记录。想写的时候再来吧。</p>')+(log[0]?.includes('非常困扰')?'<p>如果耳鸣持续影响生活，建议安排耳鼻喉科或听力评估。</p>':'')+'<div id="logs"></div>')
- log.forEach(s=>{const p=document.createElement('div');p.className='item';p.textContent=s.replace(' | ','　');$('logs').append(p)})
+let focusDate,monthDate,byDate
+function records(){
+ focusDate=dayKey(new Date())
+ monthDate=new Date(focusDate+'T12:00:00')
+ monthDate.setDate(1)
+ byDate=new Map()
+ for(const item of log.map(entryData)){
+  if(!byDate.has(item.day))byDate.set(item.day,[])
+  byDate.get(item.day).push(item)
+ }
+ show('耳鸣日记','<div id="calendar"><div class="calHead"><button aria-label="上个月" onclick="changeMonth(-1)">‹</button><strong id="monthTitle"></strong><button aria-label="下个月" onclick="changeMonth(1)">›</button><button class="today" onclick="records()">今天</button></div><div class="week">'+[...'一二三四五六日'].map(s=>'<span>'+s+'</span>').join('')+'</div><div id="days"></div><div id="logs" aria-live="polite"></div><div class="row"><button class="pill blue" onclick="record()">记下此刻</button>'+(byDate.has('')?'<button class="pill" onclick="openDay(\'\')">未标日期</button>':'')+'</div><small>'+(saved?'贴纸与记录只保存在当前浏览器。':'当前浏览器无法保存，仅本次有效。')+'</small>'+(log.length?'<button class="erase" onclick="confirmErase()">清空记录</button>':'')+'</div>')
+ drawMonth()
 }
+function confirmErase(){
+ show('清空耳鸣日记？','<p>将永久删除本机的 '+log.length+' 条记录和贴纸。</p><div class="row"><button class="pill blue" onclick="records()">保留记录</button><button class="pill" onclick="log=[];save(\'log\',log);records()">确认清空</button></div>')
+}
+function changeMonth(delta){
+ monthDate.setMonth(monthDate.getMonth()+delta)
+ const prefix=dayKey(monthDate).slice(0,7)
+ focusDate=[...byDate.keys()].filter(s=>s.startsWith(prefix)).sort().pop()||dayKey(monthDate)
+ drawMonth()
+ motion($('days'),[{opacity:.4,translate:(delta*20)+'px 0'},{opacity:1,translate:'0 0'}],280)
+}
+function drawMonth(){
+ const year=monthDate.getFullYear(),month=monthDate.getMonth()
+ $('monthTitle').textContent=year+' 年 '+(month+1)+' 月'
+ const gaps=(monthDate.getDay()+6)%7,last=new Date(year,month+1,0).getDate()
+ let grid='<span></span>'.repeat(gaps)
+ for(let d=1;d<=last;d++){
+  const key=dayKey(new Date(year,month,d)),items=byDate.get(key)||[]
+  grid+='<button class="day" data-day="'+key+'" aria-label="'+key+'，'+items.length+' 条记录" '+(key===dayKey(new Date())?'aria-current="date"':'')+'><span>'+d+'</span>'+(items.length?sticker(items[0].decal):'')+(items.length>1?'<sup>'+items.length+'</sup>':'')+'</button>'
+ }
+ $('days').innerHTML=grid
+ $('days').onclick=e=>{
+  const btn=e.target.closest('button')
+  if(btn){openDay(btn.dataset.day);logs.scrollIntoView({block:'nearest',behavior:calm.matches?'instant':'smooth'})}
+ }
+ openDay(focusDate)
+}
+function openDay(key,index=0){
+ focusDate=key
+ for(const b of $('days').querySelectorAll('button')){
+  b.classList.toggle('selected',b.dataset.day===key)
+  b.setAttribute('aria-pressed',String(b.dataset.day===key))
+ }
+ const entries=byDate.get(key)||[],entry=entries[index]
+ const date=key?key.replace('-',' 年 ').replace('-',' 月 ')+' 日':'未标日期'
+ const box=$('logs')
+ box.innerHTML='<div class="journalHead"><strong>'+date+'</strong><span>'+entries.length+' 条记录</span></div>'
+ if(!entry){box.insertAdjacentHTML('beforeend','<p>这一天还没有贴纸。</p>');return}
+ if(entries.length>1){
+  const tabs=document.createElement('div');tabs.className='entries'
+  entries.forEach((item,i)=>{
+   const b=document.createElement('button')
+   b.innerHTML=sticker(item.decal)
+   b.append(item.time.slice(0,5));b.setAttribute('aria-pressed',String(index===i))
+   b.onclick=()=>openDay(key,i)
+   tabs.append(b)
+  })
+  box.append(tabs)
+  tabs.scrollLeft=Math.max(0,tabs.children[index].offsetLeft-25)
+ }
+ const card=document.createElement('article');card.className='saved'
+ card.innerHTML=sticker(entry.decal)+'<div><time></time><strong></strong><div class="noteText"></div></div>'
+ card.querySelector('time').textContent=entry.time
+ card.querySelector('strong').textContent=entry.content
+ card.querySelector('.noteText').textContent=entry.memo||''
+ box.append(card);appear(card,6)
+}
+
 const advice='<small>若耳鸣同时伴随突然听力下降，请立即去耳鼻喉科或急诊，争取在 24 小时内接受评估。<a href="https://www.nice.org.uk/guidance/ng155/chapter/Recommendations#referral" target="_blank" rel="noopener">NICE 指南 1.2.3</a></small>'
 function guide(){
  show('怎么听？','<p>轻触星空、小牛或播放按钮，或在声波上滑动，旋律就会自动播放。松开手也能继续听。</p><p>播放时滑动声波会点亮星星。点圆形按钮可暂停或继续。</p><p>点「听一听」或按 Esc 停声并返回。切到后台会停止播放。曲目、调音偏好和可选记录保存在本机。</p><p>本网站提供音乐陪伴，不能诊断或治疗耳鸣。</p>'+advice)
@@ -499,7 +809,7 @@ function draw(now){
  previousTime=now
  energy=calm.matches?(mode==='listen'?1:0):energy+((live?1:0)-energy)*(1-Math.exp(-dt*4))
  if(!calm.matches)phase+=dt*energy
- const t=calm.matches?0:phase
+ const t=calm.matches?0:phase*(activeMidi?1:library[song].bpm/76)
  const pull=finger!==null?1:calm.matches?0:Math.exp(-Math.max(0,now-lastTouch)/850)
  const center=.5+(focusX-.5)*pull,mid=h*.5
  const pulse=live?Math.exp(-Math.abs(now-beatAt)/350):0
@@ -754,15 +1064,11 @@ const themes=[
 const backdrop=$('scenery'),brush=backdrop.getContext('2d'),stage=document.querySelector('.stage')
 let sceneIndex=-1,W=0,H=0,cx=0,cy=0
 function stepSong(direction){
- const order=[6,7,8,0,1,2,3,4,5]
- home()
- activeMidi=false
- song=order[(order.indexOf(song)+direction+order.length)%order.length]
- save('song',song)
- listen()
+ chooseSong(order[(order.indexOf(song)+direction+order.length)%order.length])
 }
 function selectScene(){
- const index=activeMidi?9:song
+ const index=activeMidi?9:library[song].scene
+ stage.style.setProperty('--tint',activeMidi||song<9?'0deg':((song*13)%39-19)+'deg')
  if(index===sceneIndex)return
  const [haze,sky,light]=themes[index]
  const before=getComputedStyle($('nightfall')).backgroundImage
