@@ -68,8 +68,8 @@ function volume(){
 const cowNames=['弹琴','听歌','跳过星星','月亮摇篮','收到','好耶','抱抱','没电了','我在听','晚安']
 let reactionTimer,requestId=0
 function currentCow(){
- if(mode==='pause')return dark?9:7
- return dark?3:mode==='listen'?1:8
+ if(mode==='pause')return 9
+ return mode==='listen'?1:3
 }
 function showCow(id=currentCow(),duration=0){
  clearTimeout(reactionTimer)
@@ -124,7 +124,7 @@ function paint(){
  const title=document.createElement('span')
  title.textContent=activeMidi?imported.name:tunes[song][0]
  $('label').append(title)
- $('tip').textContent=mode==='listen'?'滑动声波，点亮星星':mode==='pause'?'轻触或滑动声波，继续听':'轻触或滑动声波，开始听'
+ $('tip').textContent=mode==='listen'?'划过星空，留下星光':mode==='pause'?'轻触或滑动声波，继续听':'轻触星空，开始听'
  $('surface').ariaLabel=$('tip').textContent
  updateScene()
  redraw()
@@ -353,7 +353,7 @@ function records(confirm=false){
 }
 const advice='<small>若耳鸣同时伴随突然听力下降，请立即去耳鼻喉科或急诊，争取在 24 小时内接受评估。<a href="https://www.nice.org.uk/guidance/ng155/chapter/Recommendations#referral" target="_blank" rel="noopener">NICE 指南 1.2.3</a></small>'
 function guide(){
- show('怎么听？','<p>轻触小牛、点播放按钮，或在声波上滑动，旋律就会自动播放。松开手也能继续听。</p><p>播放时滑动声波会点亮星星。点圆形按钮可暂停或继续。</p><p>点「听一听」或按 Esc 停声并返回。切到后台会停止播放。曲目、调音偏好和可选记录保存在本机。</p><p>本网站提供音乐陪伴，不能诊断或治疗耳鸣。</p>'+advice)
+ show('怎么听？','<p>轻触星空、小牛或播放按钮，或在声波上滑动，旋律就会自动播放。松开手也能继续听。</p><p>播放时滑动声波会点亮星星。点圆形按钮可暂停或继续。</p><p>点「听一听」或按 Esc 停声并返回。切到后台会停止播放。曲目、调音偏好和可选记录保存在本机。</p><p>本网站提供音乐陪伴，不能诊断或治疗耳鸣。</p>'+advice)
 }
 function chat(){
  show('和小牛聊聊','<img id="face" src="8.webp" alt="小牛"><p id="response" aria-live="polite">我能听懂一些简单指令，比如「轻一点」「暂停」或「换首歌」。</p><form class="row" id="ask"><input type="text" id="msg" aria-label="告诉小牛" placeholder="说给小牛听…" required maxlength="150"><button class="pill blue">发送</button></form><small>本机关键词回复，不保存聊天内容。</small>'+advice)
@@ -504,7 +504,7 @@ function draw(now){
  const center=.5+(focusX-.5)*pull,mid=h*.5
  const pulse=live?Math.exp(-Math.abs(now-beatAt)/350):0
  pen.clearRect(0,0,w,h)
- const colors=dark?['#aea4ff','#ffaec4','#fff0bb']:['#7773d5','#f38cac','#ffca54']
+ const colors=['#ffedaa','#c4bcff','#ffe27c']
  for(let i=0;i<32;i++){
   const x=(i*.61803+.03)%1,y=.1+.78*((i*17%31)/31)
   pen.globalAlpha=.48+.22*Math.sin(i+t*1.6)
@@ -565,7 +565,7 @@ surface.onpointerup=()=>{
 
 // Motion is visual only. All audio starts and stops in the playback handlers.
 const compact=matchMedia('(max-width:800px), (pointer:coarse) and (max-height:520px)')
-const moving=()=>compact.matches&&!calm.matches
+const moving=()=>!calm.matches
 function motion(el,frames,duration=420,delay=0){
  if(!el||!moving())return
  return el.animate(frames,{duration,delay,easing:'cubic-bezier(.2,.72,.22,1)',fill:'backwards'})
@@ -574,7 +574,7 @@ function appear(el,offset=10,delay=0){
  motion(el,[{opacity:.2,translate:'0 '+offset+'px'},{opacity:1,translate:'0 0'}],360,delay)
 }
 function buildOrbit(){
- if(!compact.matches){$('orbit').replaceChildren();return}
+
  // Concentric petal outlines and a slow dotted orbit.
  let path='',dots=''
  for(let i=0;i<360;i++){
@@ -585,7 +585,8 @@ function buildOrbit(){
    dots+=i%60===0?'<path transform="translate('+x+' '+y+')" d="M0 -8 Q1 -1 7 0 Q1 1 0 8 Q-1 1 -7 0 Q-1 -1 0 -8" fill="#fff3ae"/>':'<circle cx="'+x+'" cy="'+y+'" r="1.35" fill="white"/>'
   }
  }
- $('orbit').innerHTML='<svg viewBox="0 0 300 300"><g class="bloom" stroke="white"><path d="'+path+'Z" fill="#ffffff29"/><circle cx="150" cy="150" r="112" fill="#ffffff26"/><circle cx="150" cy="150" r="98" opacity=".6"/></g><g class="rim">'+dots+'</g></svg>'
+ const tides=Array.from({length:5},(_,i)=>'<path class="tide" d="'+path+'Z" style="--lag:-'+(i*1.2)+'s;--radius:'+(1+i*.14)+'"/>').join('')
+ $('orbit').innerHTML='<svg viewBox="0 0 300 300">'+tides+'<circle class="moonDisc" cx="150" cy="150" r="104"/><g class="rim">'+dots+'</g></svg>'
 }
 compact.addEventListener('change',buildOrbit)
 buildOrbit()
@@ -662,7 +663,7 @@ function twinkle(e){
  else s.remove()
 }
 pet.onpointerdown=e=>{
- if(!compact.matches||!e.isPrimary||e.button!==0)return
+ if(!e.isPrimary||e.button!==0)return
  stroke=e.pointerId
  pet.setPointerCapture(stroke)
  twinkle(e)
@@ -693,7 +694,50 @@ function changeSky(){
  stage.prepend(veil)
  motion(veil,[{clipPath:'circle(145% at 90% 0)'},{clipPath:'circle(0% at 90% 0)'}],740).onfinish=()=>veil.remove()
 }
+initSky()
 home()
 pet.onpointerup=e=>{
  if(stroke===e.pointerId&&mode!=='listen')togglePlay()
+}
+
+function initSky(){
+ const scene=document.querySelector('.stage'),sky=$('stardust')
+ for(let i=0;i<112;i++){
+  const s=document.createElement('i')
+  s.style.cssText='left:'+((i*.618034)%1)*100+'%;top:'+((i*37.43)%101)+'%;--size:'+(i%5===4?9+i%7:1+i%3)+'px;--period:'+(2+i%5)+'s'
+  sky.append(s)
+ }
+ let drag=null,last=0
+ function paintSky(e){
+  if(!moving())return
+  const box=scene.getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top
+  const now=performance.now()
+  if(now-last<42)return
+  last=now
+  const mark=document.createElement('span')
+  mark.className='trail';mark.textContent='✦';mark.setAttribute('aria-hidden','true')
+  mark.style.cssText='left:'+x+'px;top:'+y+'px;font-size:'+(16+Math.random()*17)+'px'
+  scene.append(mark)
+  motion(mark,[{opacity:0,scale:.35},{opacity:1,scale:1,offset:.22},{opacity:0,scale:.5,translate:'0 -55px',rotate:'70deg'}],1300).onfinish=()=>mark.remove()
+  if(now-lastTouch>100)ripple(Math.max(0,Math.min(1,x/box.width)),.5)
+ }
+ scene.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button!==0)return
+  const box=scene.getBoundingClientRect()
+  if(mode!=='listen'){
+   scene.style.setProperty('--x',(e.clientX-box.left)+'px')
+   scene.style.setProperty('--y',(e.clientY-box.top)+'px')
+  }
+  if(e.target.closest('button'))return
+  scene.setPointerCapture(e.pointerId)
+  drag=e.pointerId
+  paintSky(e)
+ })
+ scene.onpointermove=e=>{if(e.pointerId===drag)paintSky(e)}
+ scene.onpointerup=e=>{
+  if(e.pointerId!==drag)return
+  drag=null
+  if(mode!=='listen')togglePlay()
+ }
+ scene.onpointercancel=()=>{drag=null}
 }

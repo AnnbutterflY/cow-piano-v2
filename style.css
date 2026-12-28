@@ -328,3 +328,68 @@ button{touch-action:manipulation}
  #content>.link{display:flex;justify-content:center;align-items:center;margin:14px auto 0;min-height:44px;padding:0 18px;border-radius:24px;background:var(--paper);font-size:14px;text-decoration:none}
  #content>.blue{display:flex;margin-inline:auto}
 }
+
+/* The listening scene fills the stage at every viewport size. */
+body:not(.dark){--paper:#faf5e6;--blue:#343778;--ink:#22234f}
+nav .active,#tune,.blue{background:#343778}
+main.wrap{box-shadow:0 12px 40px #24265314}
+main .stage{overflow:hidden;background:linear-gradient(162deg,#494e9a,#6968ae 60%,#a397cc);touch-action:pan-y;user-select:none}
+.dark main .stage{background:linear-gradient(160deg,#1a1f50,#444380)}
+#nightfall,#stardust{position:absolute;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
+#nightfall{background:radial-gradient(ellipse at 68% 75%,#484083,#191f59 70%);clip-path:circle(0% at var(--x,50%) var(--y,60%))}
+.playing #nightfall{clip-path:circle(150% at var(--x,50%) var(--y,60%))}
+.dark #nightfall{background:radial-gradient(ellipse at 68% 75%,#332f68,#0c1137 70%)}
+#stardust i{position:absolute;width:var(--size);height:var(--size);background:#fff3b7;border-radius:50%;opacity:.8}
+#stardust i:nth-child(5n){border-radius:0;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+.sky,.waves{display:none}
+main h1,main h1 mark,.dark main h1 mark{color:#fff1b6}
+main h1{color:white}
+.art{overflow:visible}
+.art #orbit{pointer-events:none;aspect-ratio:1;height:108%;width:auto;opacity:1}
+.art #orbit svg{display:block;overflow:visible;width:100%;height:100%}
+.art #orbit .bloom,.art #orbit .rim{fill:none;transform-origin:center}
+#orbit .tide{transform-origin:150px 150px;fill:none;stroke:#fff1bb;stroke-width:1;opacity:.42}
+#orbit .moonDisc{fill:#fff1c1;stroke:#fff7db;stroke-width:3}
+.art #pet{height:76%;touch-action:none}
+#play,.playing #play{background:#ffeb9e;color:#282859;box-shadow:0 5px #e4bb66,0 0 0 10px #fff2ba22}
+#play:active{box-shadow:0 2px #d8ad51}
+#play:before{border-color:#ffedb577}
+#surface,.dark #surface{background:linear-gradient(120deg,#272960,#373273);color:#fff1c1}
+#tip{font-size:14px;letter-spacing:.13em}
+#surface,#pet{cursor:grab}
+#surface:active,#pet:active{cursor:grabbing}
+.stage .trail{position:absolute;pointer-events:none;z-index:4;line-height:1;color:#fff1a3;text-shadow:0 0 10px #fff1a3;transform:translate(-50%,-50%)}
+@media(max-width:800px) and (orientation:portrait){
+ .art #orbit{height:min(100%,76vw)}
+ .art #pet{height:min(71%,55vw)}
+ .art{height:clamp(150px,35svh,370px)}
+ #play{width:clamp(58px,8.6svh,82px)}
+ .stage{padding-bottom:24px}
+ #surface canvas{height:clamp(70px,13svh,132px)}
+ .bar{height:60px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .art #orbit{height:auto;width:100%}
+ .art #pet{width:72%}
+}
+@media(prefers-reduced-motion:no-preference){
+ #nightfall{transition:clip-path 1.45s cubic-bezier(.2,.68,.32,1)}
+ #orbit .rim{animation:turn 46s linear infinite}
+ #orbit .bloom{animation:breathe 7s ease-in-out infinite}
+ #stardust i{animation:glimmer var(--period) ease-in-out infinite alternate}
+ .playing #orbit .tide{animation:outward 6s linear infinite;animation-delay:var(--lag)}
+ .playing #stardust{animation:floatSky 11s ease-in-out infinite alternate}
+ #orbit .moonDisc{transition:fill 1s}
+ .playing #orbit .moonDisc{fill:#ffdf88}
+ .playing #pet{animation:levitate 5s ease-in-out infinite}
+}
+@keyframes glimmer{from{opacity:.3;scale:.65}to{opacity:1;scale:1.25}}
+@keyframes floatSky{to{translate:0 -3%;scale:1.05}}
+@keyframes outward{0%{transform:scale(.76);opacity:0}18%{opacity:.75}100%{transform:scale(1.84);opacity:0}}
+@keyframes levitate{50%{translate:0 -4%}}
+@media(max-height:630px) and (orientation:portrait){.art{height:27svh}.bar{height:50px}}
+#orbit .tide{transform:scale(var(--radius));transform-origin:150px 150px}
+#stardust i{opacity:.95}
+@media(prefers-reduced-motion:no-preference){
+ #stardust i{animation-delay:-1.45s}
+}
