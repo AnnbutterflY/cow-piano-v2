@@ -1,7 +1,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--paper:#eeeef9;--ink:#232133;--blue:#494b9e;--gold:#ff9daf;--dim:#56536b;--white:white;--pink:#fad1d6;--line:#ddddef}
 body.dark{--paper:#191932;--pink:#43365a;--white:#2a2947;--ink:#fff;--dim:#ddd8ec;--blue:#ffb7c4}
-body{font:16px/1.55 "Microsoft YaHei","PingFang SC",sans-serif;margin:0;background:#171940;color:#fff9e5;--gold:#ffe69b;--head:clamp(74px,10svh,100px);--foot:clamp(62px,9svh,92px);--transport:clamp(64px,9svh,90px);--wave:clamp(72px,13svh,150px);--top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);--height:max(510px,100dvh);--mid:calc(var(--height) - var(--head) - var(--foot) - var(--top) - var(--bottom) - var(--transport) - var(--wave) - 92px);min-height:var(--height);position:relative;isolation:isolate}
+body{font:16px/1.55 "Microsoft YaHei","PingFang SC",sans-serif;margin:0;background:#171940;color:#fff9e5;--gold:#ffe69b;--head:clamp(74px,10svh,100px);--foot:clamp(62px,9svh,92px);--transport:clamp(64px,9svh,90px);--wave:clamp(72px,13svh,150px);--top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);--height:max(510px,100dvh);--mid:calc(var(--height) - var(--head) - var(--foot) - var(--top) - var(--bottom) - var(--transport) - var(--wave) - 82px);min-height:var(--height);position:relative;isolation:isolate}
 button,select,input{font:inherit;color:inherit}
 button{border:0;background:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0;cursor:pointer;touch-action:manipulation;font-weight:600}
 button,img,canvas{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -283,17 +283,16 @@ dialog{color:var(--ink)}
  dialog:has(.catalog) .close,dialog:has(#calendar) .close{top:4px;right:6px}
 }
 #label{height:36px;line-height:36px;font-size:clamp(19px,3.05svh,30px);letter-spacing:.035em}
-#credit{height:26px;line-height:20px;color:#fff2c9;letter-spacing:.05em;font-size:13px}
+.transport{margin-top:16px}
 .sourceButton{font-size:13px;color:var(--blue);min-height:34px}
 .trackName small{display:block}
 @media(max-width:550px){
  #label{font-size:clamp(16px,5vw,24px);max-width:96%}
- #credit{font-size:12px}
  .track .trackName{font-size:14px}
 }
 @media(max-height:520px) and (orientation:landscape){
  #label{height:26px;line-height:26px;font-size:clamp(14px,2.3vw,20px)}
- #credit{height:18px;line-height:16px;font-size:11px}
+ .transport{margin-top:8px}
 }
 
 /* Open pages share the same sky, navigation and playback session. */

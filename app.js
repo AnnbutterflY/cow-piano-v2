@@ -166,11 +166,10 @@ function paint(){
  $('label').replaceChildren()
  const title=document.createElement('span')
  title.textContent=activeMidi?imported.name:tunes[song][0]
- $('credit').textContent=activeMidi?'本地 MIDI':credits[song]+' · '+categoryText(song)[0]
  $('label').append(title)
  nowInfo()
- $('tip').textContent=mode==='listen'?'':mode==='pause'?'轻触或滑动声波，继续听':'轻触星空，开始听'
- $('surface').ariaLabel=$('tip').textContent||'滑动声波'
+ $('tip').textContent=mode==='pause'?'轻触或滑动声波，继续听':''
+ $('surface').ariaLabel=$('tip').textContent||(mode==='listen'?'滑动声波':'轻触或滑动声波播放')
  updateScene();syncDock()
  redraw()
 }
@@ -186,7 +185,6 @@ let source,analyser,meterData,request=0,loaded=-1,usingMirror=false
 const moods=['平静','温暖','轻快','愉悦','思念','放松']
 const tunes=library.map(t=>[t.title])
 const order=library.map((_,i)=>i)
-const credits=library.map(t=>t.composer+' · '+t.work)
 function duration(i){
  const seconds=Math.floor(library[i].sec/prefs.speed)
  return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
@@ -338,7 +336,6 @@ const categories=library.map(t=>[
  t.type==='钢琴'?0:t.type==='钢琴与大提琴'?3:t.composer==='格里格'&&['安妮特拉之舞','奥塞之死'].includes(t.title)?2:1,
  t.mood,composerPeriod[t.composer]
 ])
-const categoryText=i=>categories[i].map((id,k)=>facets[k].values[id])
 let filters=[-1,-1,-1],expanded=-1
 function matchesFilters(i,except=-1){
  return filters.every((value,k)=>k===except||value===-1||categories[i][k]===value)
