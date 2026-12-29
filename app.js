@@ -395,7 +395,7 @@ function songs(state){
 }
 
 function recordingInfo(){
- show('录音来源','<p>牛叫声取自 <a href="https://commons.wikimedia.org/wiki/File:Mudchute_cow_1.ogg" target="_blank" rel="noopener">Secretlondon · Mudchute cow 1</a>，经裁剪、均衡、淡入淡出与转码，按 <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a> 共享。</p><p>以下 50 首均为 CC0 公版录音，来自 Musopen 和 Open Well-Tempered Clavier。点曲名可查看原文件与授权信息。</p><button class="pill blue" onclick="songs()">返回曲单</button>'+library.map(t=>'<p><a target="_blank" rel="noopener" href="https://commons.wikimedia.org/?curid='+t.pid+'">'+t.title+' ↗</a><br>'+t.composer+' · '+t.work+'<br>'+(t.artist||'Musopen 曲库')+' · '+t.type+'</p>').join(''))
+ show('录音来源','<p>牛叫声取自 <a href="https://commons.wikimedia.org/wiki/File:Mudchute_cow_1.ogg" target="_blank" rel="noopener">Secretlondon · Mudchute cow 1</a>，经裁剪、均衡、淡入淡出与转码，按 <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a> 共享。</p><p>另三声取自 <a target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:Cows_mooing_in_A_Gudi%C3%B1a_(Ourense_province).webm">Teixuga · Cows mooing in A Gudiña</a>，经截取、降噪、均衡与淡入淡出，按 <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> 共享。</p><p>以下 50 首均为 CC0 公版录音，来自 Musopen 和 Open Well-Tempered Clavier。点曲名可查看原文件与授权信息。</p><button class="pill blue" onclick="songs()">返回曲单</button>'+library.map(t=>'<p><a target="_blank" rel="noopener" href="https://commons.wikimedia.org/?curid='+t.pid+'">'+t.title+' ↗</a><br>'+t.composer+' · '+t.work+'<br>'+(t.artist||'Musopen 曲库')+' · '+t.type+'</p>').join(''))
 }
 function select(label,k,items,value){
  return '<label>'+label+'<select id="'+k+'">'+items.map(([v,s])=>'<option value="'+v+'" '+(v==value?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'
@@ -597,7 +597,7 @@ function openDay(key,index=0){
 
 const advice='<small>若耳鸣同时伴随突然听力下降，请立即去耳鼻喉科或急诊，争取在 24 小时内接受评估。<a href="https://www.nice.org.uk/guidance/ng155/chapter/Recommendations#referral" target="_blank" rel="noopener">NICE 指南 1.2.3</a></small>'
 function guide(){
- show('怎么听？','<p>轻触星空或播放按钮，或在声波上滑动，旋律就会自动播放。松开手也能继续听。</p><p>点小牛可用本机关键词对话，关闭后不保存。底部可记日记、调音量、切换倍速和定时。定时期间会循环播放，最后 8 秒渐弱。点圆形按钮可暂停或继续。</p><p>左右滑动或滚动鼠标滚轮可切换页面。曲单内上下滚动找歌，日历上左右滑动换月。点「听一听」返回播放页，点暂停或按 Esc 停声。切到后台会停止播放。曲目、调音偏好和可选记录保存在本机。</p><p>本网站提供音乐陪伴，不能诊断或治疗耳鸣。</p>'+advice+'<button class="link" onclick="recordingInfo()">录音来源</button>')
+ show('怎么听？','<p>轻触星空或播放按钮，或在声波上滑动，旋律就会自动播放。松开手也能继续听。</p><p>点小牛可用本机问答库对话，点问号可选问题，点「哞」可关闭牛叫，关闭后不保存。底部可记日记、调音量、切换倍速和定时。定时期间会循环播放，最后 8 秒渐弱。点圆形按钮可暂停或继续。</p><p>左右滑动或滚动鼠标滚轮可切换页面。曲单内上下滚动找歌，日历上左右滑动换月。点「听一听」返回播放页，点暂停或按 Esc 停声。切到后台会停止播放。曲目、调音偏好和可选记录保存在本机。</p><p>本网站提供音乐陪伴，不能诊断或治疗耳鸣。</p>'+advice+'<button class="link" onclick="recordingInfo()">录音来源</button>')
 }
 function placeConversation(){
  if(!modal.open||!modal.classList.contains('talk'))return
@@ -616,10 +616,15 @@ window.visualViewport?.addEventListener('resize',placeConversation)
 window.visualViewport?.addEventListener('scroll',placeConversation)
 new ResizeObserver(placeConversation).observe($('orbit'))
 window.addEventListener('resize',placeConversation)
-const mooPath='recordings/moo.wav'
-const mooFile=local?new Audio(mooPath):null
-let mooBytes=local?null:fetch(mooPath+'?v=short32').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)
-let mooBuffer,mooVoice,mooRequest=0
+const mooPaths=['recordings/moo.wav','recordings/moo2.wav','recordings/moo3.wav','recordings/moo4.wav']
+const mooBuffers=[],mooData=[]
+function loadMoo(i){
+ return mooData[i]??=fetch(mooPaths[i]+'?v=gentle33').then(r=>{
+  if(!r.ok)throw Error('Audio unavailable')
+  return r.arrayBuffer()
+ }).catch(()=>{mooData[i]=null;return null})
+}
+let mooFile,mooVoice,mooRequest=0
 function quietCow(){
  mooRequest++
  if(mooFile)mooFile.pause()
@@ -634,22 +639,24 @@ async function answerSound(delay){
  quietCow()
  if(!+vol.value||document.hidden)return
  const id=mooRequest,at=performance.now()+delay
+ const pick=chooseCall(),path=mooPaths[pick]
  try{
-  if(mooFile){
-   mooFile.volume=vol.value*.0036
+  if(local){
+   mooFile=new Audio(path)
+   mooFile.volume=vol.value*.0025
    mooFile.currentTime=0
    await mooFile.play()
    return
   }
   audio()
-  const bytes=await mooBytes
+  const bytes=await loadMoo(pick)
   if(!bytes||id!==mooRequest)return
-  mooBuffer??=ctx.decodeAudioData(bytes.slice(0))
-  const buffer=await mooBuffer
+  mooBuffers[pick]??=ctx.decodeAudioData(bytes.slice(0))
+  const buffer=await mooBuffers[pick]
   if(id!==mooRequest||!modal.open||!$('conversation')||document.hidden||!+vol.value||performance.now()>at+800)return
   const source=ctx.createBufferSource(),gain=ctx.createGain()
   source.buffer=buffer
-  gain.gain.value=.36
+  gain.gain.value=.25
   source.connect(gain).connect(bus)
   mooVoice={source,gain}
   source.onended=()=>{
@@ -658,48 +665,126 @@ async function answerSound(delay){
   }
   source.start(ctx.currentTime+Math.max(0,at-performance.now())/1000)
  }catch{
+  mooBuffers[pick]=null
   // Text remains available even when audio is blocked.
  }
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)quietCow()})
+let turn=0,mooEnabled=read('moo-enabled',true),lastMoo=-Infinity,mooDeck=[],lastCall=read('last-moo',-1)
+function chooseCall(){
+ if(!mooDeck.length){
+  mooDeck=[0,1,2,3]
+  for(let i=3;i>0;i--){
+   const j=Math.floor(Math.random()*(i+1))
+   ;[mooDeck[i],mooDeck[j]]=[mooDeck[j],mooDeck[i]]
+  }
+  if(mooDeck[3]===lastCall)mooDeck.reverse()
+ }
+ lastCall=mooDeck.pop()
+ save('last-moo',lastCall)
+ return lastCall
+}
+function setCowSound(on){
+ mooEnabled=on
+ save('moo-enabled',on)
+ if(!on)quietCow()
+ else if(!local)mooPaths.forEach((_,i)=>loadMoo(i))
+ const toggle=$('cowSound')
+ toggle.innerHTML=icon(on?'sound':'silent')+'<span>哞</span>'
+ toggle.setAttribute('aria-pressed',String(on))
+ toggle.title=toggle.ariaLabel=on?'关闭牛叫':'开启牛叫'
+}
 function chat(){
- show('和小牛聊聊','<section id="conversation"><div id="messages" role="log" aria-live="polite"></div><form id="ask"><button id="chatStop" type="button" aria-label="暂停" onclick="quietCow();pause();this.hidden=true">'+icon('pause')+'</button><input type="text" id="msg" aria-label="告诉小牛" placeholder="想说些什么？如“慢一点”" autocomplete="off" required maxlength="150"><button aria-label="发送" type="submit">'+icon('send')+'</button></form></section>')
+ show('和小牛聊聊','<section id="conversation"><button id="cowSound" type="button"></button><div id="messages" role="log" aria-live="polite"></div><div id="questions" hidden></div><form id="ask"><button id="browse" type="button" aria-label="选择问题" aria-expanded="false" aria-controls="questions">'+icon('help')+'</button><button id="chatStop" type="button" aria-label="暂停" onclick="quietCow();pause();this.hidden=true">'+icon('pause')+'</button><input type="text" id="msg" aria-label="告诉小牛" placeholder="想说些什么？如“慢一点”" autocomplete="off" required maxlength="150"><button aria-label="发送" type="submit">'+icon('send')+'</button></form></section>')
  $('chatStop').hidden=mode!=='listen'
+ setCowSound(mooEnabled)
+ $('cowSound').onclick=()=>setCowSound(!mooEnabled)
  placeConversation()
- const messages=$('messages')
- function bubble(text,mine=false,silent=false){
+ const messages=$('messages'),picker=$('questions'),input=$('msg'),browse=$('browse')
+ const {items,topics,sources,match,safety}=cowLibrary
+ let previous
+ function bubble(text,mine=false,src){
   const row=document.createElement('div'),line=document.createElement('p')
   row.className=mine?'mine':'theirs'
   row.setAttribute('aria-label',mine?'我':'小牛')
   if(text===null)line.innerHTML=advice
   else line.textContent=text
+  if(src&&sources[src]){
+   const [name,url]=sources[src],link=document.createElement('a')
+   link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.className='citation'
+   link.textContent=name+' ↗';line.append(link)
+  }
   row.append(line);messages.append(row)
   messages.scrollTop=messages.scrollHeight
-  if(!mine&&!silent)answerSound(moving()?(text===null?240:160):0)
   if(text!==null)motion(row,[{opacity:0,translate:'0 12px',scale:.97},{opacity:1,translate:'0 0',scale:1}],440,mine?0:160)
  }
+ function menu(group){
+  picker.replaceChildren()
+  messages.hidden=group!==undefined
+  picker.hidden=!messages.hidden
+  browse.setAttribute('aria-expanded',String(messages.hidden))
+  if(picker.hidden){messages.scrollTop=messages.scrollHeight;return}
+  input.blur()
+  function button(text,click){
+   const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=click;picker.append(b)
+  }
+  picker.className=group===-1?'topics':'list'
+  if(group===-1){topics.forEach((name,i)=>button(name,()=>menu(i)));button('返回对话',()=>menu())}
+  else{
+   button('‹  '+topics[group],()=>menu(-1))
+   items.filter(i=>i.group===group).forEach(item=>button(item.q,()=>{menu();respond(item.q,item)}))
+  }
+  picker.scrollTop=0;appear(picker,6)
+ }
+ browse.onclick=()=>menu(picker.hidden?-1:undefined)
+ input.onfocus=()=>{if(!picker.hidden)menu()}
  bubble(null)
+ function respond(value,chosen){
+  quietCow()
+  bubble(value,true)
+  const t=value.replace(/[\s。！!？?，,]/g,'')
+  let result=chosen||safety(t),reply,silent=false
+  if(!result&&previous?.urgent&&/^(怎么办|还有呢|然后呢|还有吗)$/.test(t))result=previous
+  if(result?.urgent){home();silent=true}
+  if(!result){
+   if(/^(关掉哞声|关闭牛叫|不想听牛叫|别叫了?|不要叫了?|别哞了?|关掉牛叫|牛叫太吵了?)$/.test(t)){
+    setCowSound(false);reply='好，牛叫已关闭。音乐音量不变。';silent=true
+   }else if(/^(打开牛叫|开启牛叫|恢复牛叫)$/.test(t)){
+    setCowSound(true);reply='好，我会偶尔轻轻哞一声。';silent=true
+   }else if(/^(请|帮我|先|小牛)?(停|停下|停止|暂停|停一下|别弹|别放|别播|安静|静音|关掉音乐|太响|太尖|不舒服|难受|关掉声音|停一停|别放音乐)(音乐|播放|一下|了|吧|一会儿|下来)?$/.test(t)||/音乐太响|听着难受|声音太大|听着不舒服|别再放/.test(t)){
+    home();silent=true;reply='停下来了。先安静一会儿吧。'
+   }else if(/^(请|能不能|可以)?(播放|速度|音乐|节奏)?(再)?(慢一点|慢点|慢一些|放慢|减速)(吗|吧)?$/.test(t)){
+    if(prefs.speed<=.75)reply='已经是最慢的 0.75 倍速了。'
+    else{applySetting('speed',prefs.speed>1?1:.75);reply='好，已调到 '+prefs.speed+' 倍速。'}
+   }else if(/^(请|帮我|把|可以)?(音乐|声音|音量)?(再)?(轻一点|轻点|轻一些|调低|小声|小点|小一点|小声点|小声一点|调低一点)(吧|吗)?$/.test(t)){
+    vol.value=Math.max(0,+vol.value-6);volume();reply='网页音量已调到 '+vol.value+'%。';silent=true
+   }else if(/^(请|帮我)?(换|换首|换一首|换个|选曲|下一首)(音乐|曲子|歌|吧)?$/.test(t)){songs();return}
+   else if(/网页没声|音乐没声|设备没声|听不到音乐/.test(t)){reply='可以看看网页音量和设备的音频输出。';silent=true}
+   else result=match(t,previous)
+  }
+  if(result){
+   previous=result
+   reply=result.text
+   if(result.src||result.urgent||/耳鸣|耳朵|失眠|安静|难受|害怕|睡|烦|累|焦虑|痛|太吵|太响/.test(t))silent=true
+   if(/听完更响|听后加重|音乐刺耳|越听越响|听完更吵|撑不住|受不了/.test(t))home()
+  }
+  if(!reply){
+   silent=true
+   reply='我还没听明白。可以换个说法，或点问号选一个问题。'
+  }
+  refreshTools();$('chatStop').hidden=mode!=='listen'
+  bubble(reply,false,result?.src)
+  if(!silent&&mooEnabled&&+vol.value&&turn++%3===0&&performance.now()-lastMoo>25000){
+   lastMoo=performance.now()
+   answerSound(moving()?160:0)
+  }
+ }
  $('ask').onsubmit=e=>{
- e.preventDefault()
- const input=$('msg'),value=input.value.trim()
- if(!value)return
- quietCow()
- bubble(value,true)
- let t=value.replace(/\s/g,''),reply
- input.value=''
- if(/听不|听不到|听力|聋|耳朵|听着闷|听得不|听.*模糊|突然.*(声音|没声)|听清|听见不了/.test(t)){
- home();reply='琴声已停。如果突然听不清周围的声音，请立即去耳鼻喉科或急诊。如果只是网页没有声音，可以检查播放设置。'
- }else if(/停|不舒服|难受|太响|太尖|别弹/.test(t)){
- home();vol.value=Math.min(+vol.value,12);volume();reply='停下来了。先安静一会儿吧。'
- }else if(/^(请|能不能|可以)?(播放|速度|音乐|节奏)?(再)?(慢一点|慢点|慢一些|放慢|减速)(吗|吧)?[。！!？?]*$/.test(t)){
-  if(prefs.speed<=.75)reply='已经是最慢的 0.75 倍速了。'
-  else{applySetting('speed',prefs.speed>1?1:.75);reply='好，已调到 '+prefs.speed+' 倍速。'}
- }else if(/轻|调低|小声|小点|小一/.test(t)){
- vol.value=Math.max(0,+vol.value-6);volume();reply='网页音量已调到 '+vol.value+'%。'
- }else if(/换|选曲/.test(t)){songs();return}
- else if(/网页|设备|没声/.test(t)){home();reply='已停声。可以检查网页是否静音，或确认设备的音频输出。'}
- else{home();reply='我还没听懂，先把琴声停下来了。'}
- refreshTools();$('chatStop').hidden=mode!=='listen';bubble(reply,false,/停|不舒服|难受|太响|太尖|别弹|安静|静音/.test(t));input.focus({preventScroll:true})
+  e.preventDefault()
+  const value=input.value.trim()
+  if(!value)return
+  input.value='';menu();respond(value)
+  if(input.isConnected)input.focus({preventScroll:true})
  }
 }
 

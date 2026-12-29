@@ -3,3 +3,8 @@ https://commons.wikimedia.org/wiki/File:Mudchute_cow_1.ogg
 Trimmed, equalized, faded, level adjusted and converted to mono PCM WAV.
 Original and adaptation licensed under CC BY-SA 3.0.
 https://creativecommons.org/licenses/by-sa/3.0/
+moo2.wav, moo3.wav, moo4.wav — three calls from “Cows mooing in A Gudiña (Ourense province)” by Teixuga
+https://commons.wikimedia.org/wiki/File:Cows_mooing_in_A_Gudi%C3%B1a_(Ourense_province).webm
+Excerpted, denoised, equalized, faded, level adjusted and converted to mono PCM WAV.
+Original and adaptations licensed under CC BY-SA 4.0.
+https://creativecommons.org/licenses/by-sa/4.0/
