@@ -618,7 +618,7 @@ new ResizeObserver(placeConversation).observe($('orbit'))
 window.addEventListener('resize',placeConversation)
 const mooPath='recordings/moo.wav'
 const mooFile=local?new Audio(mooPath):null
-let mooBytes=local?null:fetch(mooPath).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)
+let mooBytes=local?null:fetch(mooPath+'?v=short32').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)
 let mooBuffer,mooVoice,mooRequest=0
 function quietCow(){
  mooRequest++
