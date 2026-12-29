@@ -352,13 +352,7 @@ function pickFacet(k,value){
  listTracks()
  $('facet'+k).focus({preventScroll:true})
 }
-function clearFacets(){
- filters=[-1,-1,-1]
- expanded=-1
- $('searchTune').value=''
- listTracks()
-}
-function drawFacets(pool,count){
+function drawFacets(pool){
  facets.forEach(({name,values},k)=>{
   const b=$('facet'+k)
   b.textContent=values[filters[k]]||name
@@ -377,29 +371,27 @@ function drawFacets(pool,count){
    return '<button aria-pressed="'+(filters[expanded]===v)+'" onclick="pickFacet('+expanded+','+v+')" '+(n||v===-1?'':'disabled')+'><span class="tag '+(expanded===1&&v>=0?'tone'+v:'neutral')+'">'+label+'<span>'+n+'</span></span></button>'
   }).join('')
  }
- $('matches').textContent='共 '+count+' 首'
- $('resetFilters').hidden=!filters.some(v=>v>=0)&&!$('searchTune').value
 }
 function listTracks(){
- const query=$('searchTune').value.trim().toLowerCase()
- const pool=order.filter(i=>(!onlyHearts||favorites.has(i))&&query.split(/\s+/).every(word=>[tunes[i][0],credits[i],library[i].artist,...categoryText(i)].join(' ').toLowerCase().includes(word)))
+ const pool=order.filter(i=>!onlyHearts||favorites.has(i))
  const ids=pool.filter(i=>matchesFilters(i))
- drawFacets(pool,ids.length)
- const rec=onlyHearts||query||filters.some(v=>v>=0)?[]:suggestions()
- const rows=ids=>ids.map(i=>'<div class="track"><button class="item" data-track="'+i+'" aria-current="'+(!activeMidi&&i===song)+'" onclick="chooseSong('+i+')"><span class="trackName">'+tunes[i][0]+'<small>'+credits[i]+'</small><small class="genre">'+categoryText(i)[0]+' · '+categoryText(i)[2]+'</small>'+'</span>'+tag(i)+'<time>'+duration(i)+'</time></button>'+heart(i)+'</div>').join('')
+ drawFacets(pool)
+ const rec=onlyHearts||filters.some(v=>v>=0)?[]:suggestions()
+ const rows=ids=>ids.map(i=>'<div class="track"><button class="item" data-track="'+i+'" aria-current="'+(!activeMidi&&i===song)+'" onclick="chooseSong('+i+')"><span class="trackName">'+tunes[i][0]+'<small>'+library[i].composer+'</small><small class="genre">'+categoryText(i)[0]+' · '+categoryText(i)[2]+'</small>'+'</span>'+tag(i)+'<time>'+duration(i)+'</time></button>'+heart(i)+'</div>').join('')
  $('trackRows').innerHTML=(rec.length?'<h3>为你推荐</h3><small>根据常听的作曲家、情绪与演奏形式</small>'+rows(rec)+'<h3>更多曲目</h3>':'')+rows(ids.filter(id=>!rec.includes(id)))+
  (ids.length?'':'<p>'+(onlyHearts&&!favorites.size?'轻点曲目旁的爱心，就能在这里找到它。':'没有匹配的曲目，试试其他筛选条件。')+'</p>')
- $('allTracks').textContent='全部 '+library.length
- $('myLikes').textContent='收藏 '+favorites.size
  $('myLikes').setAttribute('aria-pressed',String(onlyHearts))
- $('allTracks').setAttribute('aria-pressed',String(!onlyHearts))
 
 }
 function songs(state){
  filters=state?.filters.slice()||[-1,-1,-1];expanded=-1;onlyHearts=state?.liked??false
- show('我的曲单','<div class="catalog"><div class="tabs"><button id="allTracks" onclick="onlyHearts=false;listTracks()"></button><button id="myLikes" onclick="onlyHearts=true;listTracks()"></button><button onclick="document.getElementById(&quot;localMid&quot;).click()">导入 MIDI</button></div><input type="file" hidden id="localMid" accept=".mid,.midi" onchange="loadMidi(this.files[0])"><button id="mine" class="pill" onclick="midiPanel()"></button><small id="midError" role="status"></small><input type="search" id="searchTune" aria-label="搜索曲名或作曲家" placeholder="搜索曲名、作曲家或分类" oninput="listTracks()"><div class="filters">'+facets.map(({name},k)=>'<button id="facet'+k+'" aria-controls="options" onclick="switchFacet('+k+')">'+name+'</button>').join('')+'</div><div id="options" role="group" hidden></div></div><div class="summaryLine"><span id="matches" role="status"></span><button id="resetFilters" onclick="clearFacets()" hidden>清除筛选</button><button class="sourceButton" onclick="recordingInfo()">录音来源 ↗</button></div><div id="trackRows"></div><small>点曲名立即播放。收藏与最近 100 次选曲仅保存在本机，重复选择后会推荐相近的旋律。导入的 MIDI 仅本次可用。</small>')
+ show('我的曲单','<div class="catalog"><div class="songTools"><button id="myLikes" aria-label="只看收藏" onclick="onlyHearts=!onlyHearts;listTracks()">'+icon('heart')+'</button><button onclick="document.getElementById(&quot;localMid&quot;).click()">导入 MIDI</button></div><input type="file" hidden id="localMid" accept=".mid,.midi" onchange="loadMidi(this.files[0])"><button id="mine" class="pill" onclick="midiPanel()"></button><small id="midError" role="status"></small><div class="filters">'+facets.map(({name},k)=>'<button id="facet'+k+'" aria-controls="options" onclick="switchFacet('+k+')">'+name+'</button>').join('')+'</div><div id="options" role="group" hidden></div></div><div id="trackRows"></div><small>点曲名立即播放。收藏与最近 100 次选曲仅保存在本机，重复选择后会推荐相近的旋律。导入的 MIDI 仅本次可用。</small>')
  $('mine').style.display=imported?'':'none';if(imported)$('mine').textContent=imported.name
- if(state)$('searchTune').value=state.query
+ const heading=content.querySelector('h2')
+ const row=document.createElement('div')
+ row.className='songHeader'
+ content.prepend(row)
+ row.append(heading,content.querySelector('.songTools'))
  listTracks()
  if(state)content.scrollTop=state.top
 }
@@ -568,7 +560,7 @@ function openDay(key,index=0){
 
 const advice='<small>若耳鸣同时伴随突然听力下降，请立即去耳鼻喉科或急诊，争取在 24 小时内接受评估。<a href="https://www.nice.org.uk/guidance/ng155/chapter/Recommendations#referral" target="_blank" rel="noopener">NICE 指南 1.2.3</a></small>'
 function guide(){
- show('怎么听？','<p>轻触星空、小牛或播放按钮，或在声波上滑动，旋律就会自动播放。松开手也能继续听。</p><p>播放时滑动声波会点亮星星。点圆形按钮可暂停或继续。</p><p>左右滑动或滚动鼠标滚轮可切换页面。曲单内上下滚动找歌，日历上左右滑动换月。点「听一听」返回播放页，点暂停或按 Esc 停声。切到后台会停止播放。曲目、调音偏好和可选记录保存在本机。</p><p>本网站提供音乐陪伴，不能诊断或治疗耳鸣。</p>'+advice)
+ show('怎么听？','<p>轻触星空、小牛或播放按钮，或在声波上滑动，旋律就会自动播放。松开手也能继续听。</p><p>播放时滑动声波会点亮星星。点圆形按钮可暂停或继续。</p><p>左右滑动或滚动鼠标滚轮可切换页面。曲单内上下滚动找歌，日历上左右滑动换月。点「听一听」返回播放页，点暂停或按 Esc 停声。切到后台会停止播放。曲目、调音偏好和可选记录保存在本机。</p><p>本网站提供音乐陪伴，不能诊断或治疗耳鸣。</p>'+advice+'<button class="link" onclick="recordingInfo()">录音来源</button>')
 }
 function chat(){
  show('和小牛聊聊','<img id="face" src="8.webp" alt="小牛"><p id="response" aria-live="polite">我能听懂一些简单指令，比如「轻一点」「暂停」或「换首歌」。</p><form class="row" id="ask"><input type="text" id="msg" aria-label="告诉小牛" placeholder="说给小牛听…" required maxlength="150"><button class="pill blue">发送</button></form><small>本机关键词回复，不保存聊天内容。</small>'+advice)

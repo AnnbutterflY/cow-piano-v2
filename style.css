@@ -206,8 +206,8 @@ dialog{color:var(--ink)}
 .tabs button{font-size:15px;color:var(--dim)}
 .tabs [aria-pressed=true]{color:var(--blue);box-shadow:inset 0 -3px currentColor}
 .tabs button:last-child{margin-left:auto;font-size:13px;color:var(--blue)}
-#searchTune,#memo{font:inherit;color:var(--ink);width:100%;display:block;max-width:none;border:1px solid transparent;background:var(--paper);padding:11px 14px;border-radius:14px;resize:vertical}
-#searchTune:focus,#memo:focus{outline:2px solid #948bcd}
+#memo{font:inherit;color:var(--ink);width:100%;display:block;max-width:none;border:1px solid transparent;background:var(--paper);padding:11px 14px;border-radius:14px;resize:vertical}
+#memo:focus{outline:2px solid #948bcd}
 .filters{gap:6px;overflow-x:auto;scrollbar-width:thin;padding:4px 1px}
 .filters button{flex:none}
 .filters [aria-pressed=true] .tag{box-shadow:0 0 0 2px var(--white),0 0 0 3px var(--blue);margin:0 3px}
@@ -327,8 +327,6 @@ body[data-page="2"] #modal.world::after{opacity:1}
 .world .tabs button,.world .filters button,.world .track .item{touch-action:pan-y pinch-zoom}
 .world .filters,.world .filters button,.world .entries,.world .entries button{touch-action:pan-x pan-y pinch-zoom}
 .world .tabs [aria-pressed=true]{box-shadow:inset 0 -2px var(--blue)}
-.world #searchTune{border:1px solid #faf6ff26;border-radius:24px;padding:9px 17px}
-.world #searchTune::placeholder{color:#d2d3e6}
 .world .filters{padding-block:6px;gap:9px;scrollbar-width:none}
 .world .track{border-top:1px solid #fff2;gap:12px}
 .world .trackName{font-size:16px;font-weight:500;line-height:1.5}
@@ -450,17 +448,22 @@ html[data-route=player]::view-transition-new(foot){animation:quietIn .4s .48s ea
 .world .filters button::after{content:"";width:6px;height:6px;border-right:1.5px solid;border-bottom:1.5px solid;transform:translateY(-2px) rotate(45deg);transition:transform .28s}
 .world .filters button[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
 .world .filters button:is(.chosen,[aria-expanded=true]){color:var(--blue);border-color:currentColor}
-.world #options:not([hidden]),.summaryLine{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.world #options:not([hidden]){display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .world #options:not([hidden]){padding:8px 0;gap:0 8px;animation:quietIn .28s ease}
 .world #options .tag{gap:6px;font-size:13px;padding:6px 11px}
 .world #options .neutral{background:#ffffff16;color:#fff9e4}
 .world #options .tag span{font-size:11px;opacity:.8}
 .world #options [aria-pressed=true] .tag{outline:1px solid #ffe49e;outline-offset:2px}
 .world #options :disabled{opacity:.4;cursor:default}
-.world .summaryLine{font-size:13px;color:#d9dcef;min-height:42px}
-.world .summaryLine button{color:var(--blue);font-size:13px;min-height:42px}
-.world .sourceButton{margin-left:auto}
 .world [hidden]{display:none!important}
 .world .genre{color:#c4d4ee}
 .world .trackName{padding-block:5px}
 @media(max-width:390px){.world .filters button{font-size:12px;gap:5px}.world .filters{gap:4px}}
+.songHeader,.songTools{display:flex;align-items:center;justify-content:space-between}
+#modal.world .songHeader h2{margin:0;font-size:clamp(21px,6.1vw,32px)}
+.songTools{gap:5px;color:var(--blue);font-size:13px}
+.songTools button{min-width:44px}
+.songTools #myLikes{color:#eeeafc}
+.songTools #myLikes[aria-pressed=true]{color:#ff9ebd}
+.songTools #myLikes[aria-pressed=true] svg{fill:currentColor}
+.world #trackRows{margin-top:8px}

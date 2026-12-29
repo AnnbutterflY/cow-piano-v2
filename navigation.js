@@ -23,8 +23,8 @@ function setPage(next){
 let journey=null
 let lastList=null,lastDay=null
 function rememberPage(){
- if(page===1&&$('searchTune')){
-  lastList={query:$('searchTune').value,filters:filters.slice(),liked:onlyHearts,top:content.scrollTop}
+ if(page===1&&$('myLikes')){
+  lastList={filters:filters.slice(),liked:onlyHearts,top:content.scrollTop}
  }
  if(page===2&&$('days'))lastDay={date:focusDate,month:new Date(monthDate),top:content.scrollTop}
 }
