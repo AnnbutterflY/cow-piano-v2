@@ -445,3 +445,22 @@ html[data-route=player]::view-transition-new(foot){animation:quietIn .4s .48s ea
   body[data-page="0"] main .player,body[data-page="0"] main .art{transition:opacity .65s}
  }
 }
+.world .filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;padding:8px 0 0}
+.world .filters button{border-bottom:1px solid #ffffff34;font-size:14px;gap:8px;color:#e4e6fa;font-weight:500;transition:color .25s,border-color .25s}
+.world .filters button::after{content:"";width:6px;height:6px;border-right:1.5px solid;border-bottom:1.5px solid;transform:translateY(-2px) rotate(45deg);transition:transform .28s}
+.world .filters button[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
+.world .filters button:is(.chosen,[aria-expanded=true]){color:var(--blue);border-color:currentColor}
+.world #options:not([hidden]),.summaryLine{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.world #options:not([hidden]){padding:8px 0;gap:0 8px;animation:quietIn .28s ease}
+.world #options .tag{gap:6px;font-size:13px;padding:6px 11px}
+.world #options .neutral{background:#ffffff16;color:#fff9e4}
+.world #options .tag span{font-size:11px;opacity:.8}
+.world #options [aria-pressed=true] .tag{outline:1px solid #ffe49e;outline-offset:2px}
+.world #options :disabled{opacity:.4;cursor:default}
+.world .summaryLine{font-size:13px;color:#d9dcef;min-height:42px}
+.world .summaryLine button{color:var(--blue);font-size:13px;min-height:42px}
+.world .sourceButton{margin-left:auto}
+.world [hidden]{display:none!important}
+.world .genre{color:#c4d4ee}
+.world .trackName{padding-block:5px}
+@media(max-width:390px){.world .filters button{font-size:12px;gap:5px}.world .filters{gap:4px}}

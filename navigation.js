@@ -24,7 +24,7 @@ let journey=null
 let lastList=null,lastDay=null
 function rememberPage(){
  if(page===1&&$('searchTune')){
-  lastList={query:$('searchTune').value,mood:filterMood,liked:onlyHearts,top:content.scrollTop,left:content.querySelector('.filters').scrollLeft}
+  lastList={query:$('searchTune').value,filters:filters.slice(),liked:onlyHearts,top:content.scrollTop}
  }
  if(page===2&&$('days'))lastDay={date:focusDate,month:new Date(monthDate),top:content.scrollTop}
 }
@@ -101,7 +101,7 @@ function routeBy(direction){
  if(dest>=0&&dest<=2)visit(dest)
 }
 function eligible(e){
- return (!modal.open||page)&&!e.target.closest('input,textarea,select,.filters,.entries,#surface,#grip,a,[contenteditable]')
+ return (!modal.open||page)&&!e.target.closest('input,textarea,select,.filters,#options,.entries,#surface,#grip,a,[contenteditable]')
 }
 document.addEventListener('pointerdown',e=>{
  if(journey&&page===journey.to)journey.transition.skipTransition()

@@ -165,7 +165,7 @@ function paint(){
  $('label').replaceChildren()
  const title=document.createElement('span')
  title.textContent=activeMidi?imported.name:tunes[song][0]
- $('credit').textContent=activeMidi?'本地 MIDI':credits[song]+' · '+library[song].type
+ $('credit').textContent=activeMidi?'本地 MIDI':credits[song]+' · '+categoryText(song)[0]
  $('label').append(title)
  nowInfo()
  $('tip').textContent=mode==='listen'?'':mode==='pause'?'轻触或滑动声波，继续听':'轻触星空，开始听'
@@ -273,7 +273,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mode===
 
 modal.onclick=e=>{if(!page&&e.target===modal&&!(e.clientX>=modal.getBoundingClientRect().left&&e.clientX<=modal.getBoundingClientRect().right&&e.clientY>=modal.getBoundingClientRect().top&&e.clientY<=modal.getBoundingClientRect().bottom))modal.close()}
 let favorites=new Set(read('classical-favorites',read('favorites',[]).includes(6)?[0]:[]))
-let picks=read('classical-picks',read('picks',[]).filter(i=>i===6).map(()=>0)),filterMood=-1,onlyHearts=false
+let picks=read('classical-picks',read('picks',[]).filter(i=>i===6).map(()=>0)),onlyHearts=false
 function selected(i){
  picks=[i,...picks].slice(0,100)
  save('classical-picks',picks)
@@ -325,26 +325,83 @@ function chooseSong(id){
  visit(0)
  listen()
 }
+const instruments=['钢琴独奏','管弦乐','弦乐为主','钢琴与大提琴']
+const periods=['巴洛克','古典主义','浪漫主义']
+const composerPeriod={'巴赫':0,'莫扎特':1,'贝多芬':1,'肖邦':2,'格里格':2,'斯美塔那':2,'勃拉姆斯':2,'门德尔松':2}
+const facets=[
+ {name:'乐器',values:instruments},
+ {name:'氛围',values:moods},
+ {name:'时代风格',values:periods}
+]
+const categories=library.map(t=>[
+ t.type==='钢琴'?0:t.type==='钢琴与大提琴'?3:t.composer==='格里格'&&['安妮特拉之舞','奥塞之死'].includes(t.title)?2:1,
+ t.mood,composerPeriod[t.composer]
+])
+const categoryText=i=>categories[i].map((id,k)=>facets[k].values[id])
+let filters=[-1,-1,-1],expanded=-1
+function matchesFilters(i,except=-1){
+ return filters.every((value,k)=>k===except||value===-1||categories[i][k]===value)
+}
+function switchFacet(k){
+ expanded=expanded===k?-1:k
+ listTracks()
+}
+function pickFacet(k,value){
+ filters[k]=value
+ expanded=-1
+ listTracks()
+ $('facet'+k).focus({preventScroll:true})
+}
+function clearFacets(){
+ filters=[-1,-1,-1]
+ expanded=-1
+ $('searchTune').value=''
+ listTracks()
+}
+function drawFacets(pool,count){
+ facets.forEach(({name,values},k)=>{
+  const b=$('facet'+k)
+  b.textContent=values[filters[k]]||name
+  b.setAttribute('aria-label',name+'，'+(values[filters[k]]||'不限'))
+  b.setAttribute('aria-expanded',String(k===expanded))
+  b.classList.toggle('chosen',filters[k]!==-1)
+ })
+ const box=$('options')
+ box.hidden=expanded===-1
+ if(!box.hidden){
+  const {name,values}=facets[expanded]
+  const valid=pool.filter(i=>matchesFilters(i,expanded))
+  box.setAttribute('aria-label',name)
+  box.innerHTML=['不限',...values].map((label,j)=>{
+   const v=j-1,n=valid.filter(i=>v===-1||categories[i][expanded]===v).length
+   return '<button aria-pressed="'+(filters[expanded]===v)+'" onclick="pickFacet('+expanded+','+v+')" '+(n||v===-1?'':'disabled')+'><span class="tag '+(expanded===1&&v>=0?'tone'+v:'neutral')+'">'+label+'<span>'+n+'</span></span></button>'
+  }).join('')
+ }
+ $('matches').textContent='共 '+count+' 首'
+ $('resetFilters').hidden=!filters.some(v=>v>=0)&&!$('searchTune').value
+}
 function listTracks(){
  const query=$('searchTune').value.trim().toLowerCase()
- const ids=order.filter(i=>(!onlyHearts||favorites.has(i))&&(filterMood===-1||library[i].mood===filterMood)&&(tunes[i][0]+credits[i]+library[i].artist+library[i].type).toLowerCase().includes(query))
- const rec=onlyHearts||query||filterMood!==-1?[]:suggestions()
- const rows=ids=>ids.map(i=>'<div class="track"><button class="item" data-track="'+i+'" aria-current="'+(!activeMidi&&i===song)+'" onclick="chooseSong('+i+')"><span class="trackName">'+tunes[i][0]+'<small>'+credits[i]+'</small>'+'</span>'+tag(i)+'<time>'+duration(i)+'</time></button>'+heart(i)+'</div>').join('')
+ const pool=order.filter(i=>(!onlyHearts||favorites.has(i))&&query.split(/\s+/).every(word=>[tunes[i][0],credits[i],library[i].artist,...categoryText(i)].join(' ').toLowerCase().includes(word)))
+ const ids=pool.filter(i=>matchesFilters(i))
+ drawFacets(pool,ids.length)
+ const rec=onlyHearts||query||filters.some(v=>v>=0)?[]:suggestions()
+ const rows=ids=>ids.map(i=>'<div class="track"><button class="item" data-track="'+i+'" aria-current="'+(!activeMidi&&i===song)+'" onclick="chooseSong('+i+')"><span class="trackName">'+tunes[i][0]+'<small>'+credits[i]+'</small><small class="genre">'+categoryText(i)[0]+' · '+categoryText(i)[2]+'</small>'+'</span>'+tag(i)+'<time>'+duration(i)+'</time></button>'+heart(i)+'</div>').join('')
  $('trackRows').innerHTML=(rec.length?'<h3>为你推荐</h3><small>根据常听的作曲家、情绪与演奏形式</small>'+rows(rec)+'<h3>更多曲目</h3>':'')+rows(ids.filter(id=>!rec.includes(id)))+
  (ids.length?'':'<p>'+(onlyHearts&&!favorites.size?'轻点曲目旁的爱心，就能在这里找到它。':'没有匹配的曲目，试试其他筛选条件。')+'</p>')
  $('allTracks').textContent='全部 '+library.length
  $('myLikes').textContent='收藏 '+favorites.size
  $('myLikes').setAttribute('aria-pressed',String(onlyHearts))
  $('allTracks').setAttribute('aria-pressed',String(!onlyHearts))
- document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.filter===filterMood)))
+
 }
 function songs(state){
- filterMood=state?.mood??-1;onlyHearts=state?.liked??false
- show('我的曲单','<div class="catalog"><div class="tabs"><button id="allTracks" onclick="onlyHearts=false;listTracks()"></button><button id="myLikes" onclick="onlyHearts=true;listTracks()"></button><button onclick="document.getElementById(&quot;localMid&quot;).click()">导入 MIDI</button></div><input type="file" hidden id="localMid" accept=".mid,.midi" onchange="loadMidi(this.files[0])"><button id="mine" class="pill" onclick="midiPanel()"></button><small id="midError" role="status"></small><input type="search" id="searchTune" aria-label="搜索曲名或作曲家" placeholder="搜索曲名或作曲家" oninput="listTracks()"><div class="filters">'+['不限',...moods].map((m,i)=>'<button data-filter="'+(i-1)+'" onclick="filterMood='+(i-1)+';listTracks()"><span class="tag tone'+(i-1)+'">'+m+'</span></button>').join('')+'</div></div><button class="sourceButton" onclick="recordingInfo()">录音来源与演奏信息 ↗</button><div id="trackRows"></div><small>点曲名立即播放。收藏与最近 100 次选曲仅保存在本机，重复选择后会推荐相近的旋律。导入的 MIDI 仅本次可用。</small>')
+ filters=state?.filters.slice()||[-1,-1,-1];expanded=-1;onlyHearts=state?.liked??false
+ show('我的曲单','<div class="catalog"><div class="tabs"><button id="allTracks" onclick="onlyHearts=false;listTracks()"></button><button id="myLikes" onclick="onlyHearts=true;listTracks()"></button><button onclick="document.getElementById(&quot;localMid&quot;).click()">导入 MIDI</button></div><input type="file" hidden id="localMid" accept=".mid,.midi" onchange="loadMidi(this.files[0])"><button id="mine" class="pill" onclick="midiPanel()"></button><small id="midError" role="status"></small><input type="search" id="searchTune" aria-label="搜索曲名或作曲家" placeholder="搜索曲名、作曲家或分类" oninput="listTracks()"><div class="filters">'+facets.map(({name},k)=>'<button id="facet'+k+'" aria-controls="options" onclick="switchFacet('+k+')">'+name+'</button>').join('')+'</div><div id="options" role="group" hidden></div></div><div class="summaryLine"><span id="matches" role="status"></span><button id="resetFilters" onclick="clearFacets()" hidden>清除筛选</button><button class="sourceButton" onclick="recordingInfo()">录音来源 ↗</button></div><div id="trackRows"></div><small>点曲名立即播放。收藏与最近 100 次选曲仅保存在本机，重复选择后会推荐相近的旋律。导入的 MIDI 仅本次可用。</small>')
  $('mine').style.display=imported?'':'none';if(imported)$('mine').textContent=imported.name
  if(state)$('searchTune').value=state.query
  listTracks()
- if(state){content.scrollTop=state.top;content.querySelector('.filters').scrollLeft=state.left}
+ if(state)content.scrollTop=state.top
 }
 
 function recordingInfo(){
