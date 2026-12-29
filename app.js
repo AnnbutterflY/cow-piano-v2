@@ -395,7 +395,7 @@ function songs(state){
 }
 
 function recordingInfo(){
- show('录音来源','<p>以下 50 首均为 CC0 公版录音，来自 Musopen 和 Open Well-Tempered Clavier。点曲名可查看原文件与授权信息。</p><button class="pill blue" onclick="songs()">返回曲单</button>'+library.map(t=>'<p><a target="_blank" rel="noopener" href="https://commons.wikimedia.org/?curid='+t.pid+'">'+t.title+' ↗</a><br>'+t.composer+' · '+t.work+'<br>'+(t.artist||'Musopen 曲库')+' · '+t.type+'</p>').join(''))
+ show('录音来源','<p>牛叫声取自 <a href="https://commons.wikimedia.org/wiki/File:Mudchute_cow_1.ogg" target="_blank" rel="noopener">Secretlondon · Mudchute cow 1</a>，经裁剪、均衡、淡入淡出与转码，按 <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a> 共享。</p><p>以下 50 首均为 CC0 公版录音，来自 Musopen 和 Open Well-Tempered Clavier。点曲名可查看原文件与授权信息。</p><button class="pill blue" onclick="songs()">返回曲单</button>'+library.map(t=>'<p><a target="_blank" rel="noopener" href="https://commons.wikimedia.org/?curid='+t.pid+'">'+t.title+' ↗</a><br>'+t.composer+' · '+t.work+'<br>'+(t.artist||'Musopen 曲库')+' · '+t.type+'</p>').join(''))
 }
 function select(label,k,items,value){
  return '<label>'+label+'<select id="'+k+'">'+items.map(([v,s])=>'<option value="'+v+'" '+(v==value?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'
@@ -616,12 +616,58 @@ window.visualViewport?.addEventListener('resize',placeConversation)
 window.visualViewport?.addEventListener('scroll',placeConversation)
 new ResizeObserver(placeConversation).observe($('orbit'))
 window.addEventListener('resize',placeConversation)
+const mooPath='recordings/moo.wav'
+const mooFile=local?new Audio(mooPath):null
+let mooBytes=local?null:fetch(mooPath).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)
+let mooBuffer,mooVoice,mooRequest=0
+function quietCow(){
+ mooRequest++
+ if(mooFile)mooFile.pause()
+ if(mooVoice){
+  const {source,gain}=mooVoice
+  gain.gain.setTargetAtTime(0,ctx.currentTime,.008)
+  source.stop(ctx.currentTime+.04)
+  mooVoice=null
+ }
+}
+async function answerSound(delay){
+ quietCow()
+ if(!+vol.value||document.hidden)return
+ const id=mooRequest,at=performance.now()+delay
+ try{
+  if(mooFile){
+   mooFile.volume=vol.value*.0036
+   mooFile.currentTime=0
+   await mooFile.play()
+   return
+  }
+  audio()
+  const bytes=await mooBytes
+  if(!bytes||id!==mooRequest)return
+  mooBuffer??=ctx.decodeAudioData(bytes.slice(0))
+  const buffer=await mooBuffer
+  if(id!==mooRequest||!modal.open||!$('conversation')||document.hidden||!+vol.value||performance.now()>at+800)return
+  const source=ctx.createBufferSource(),gain=ctx.createGain()
+  source.buffer=buffer
+  gain.gain.value=.36
+  source.connect(gain).connect(bus)
+  mooVoice={source,gain}
+  source.onended=()=>{
+   source.disconnect();gain.disconnect()
+   if(mooVoice?.source===source)mooVoice=null
+  }
+  source.start(ctx.currentTime+Math.max(0,at-performance.now())/1000)
+ }catch{
+  // Text remains available even when audio is blocked.
+ }
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)quietCow()})
 function chat(){
- show('和小牛聊聊','<section id="conversation"><div id="messages" role="log" aria-live="polite"></div><form id="ask"><button id="chatStop" type="button" aria-label="暂停" onclick="pause();this.hidden=true">'+icon('pause')+'</button><input type="text" id="msg" aria-label="告诉小牛" placeholder="想说些什么？如“慢一点”" autocomplete="off" required maxlength="150"><button aria-label="发送" type="submit">'+icon('send')+'</button></form></section>')
+ show('和小牛聊聊','<section id="conversation"><div id="messages" role="log" aria-live="polite"></div><form id="ask"><button id="chatStop" type="button" aria-label="暂停" onclick="quietCow();pause();this.hidden=true">'+icon('pause')+'</button><input type="text" id="msg" aria-label="告诉小牛" placeholder="想说些什么？如“慢一点”" autocomplete="off" required maxlength="150"><button aria-label="发送" type="submit">'+icon('send')+'</button></form></section>')
  $('chatStop').hidden=mode!=='listen'
  placeConversation()
  const messages=$('messages')
- function bubble(text,mine=false){
+ function bubble(text,mine=false,silent=false){
   const row=document.createElement('div'),line=document.createElement('p')
   row.className=mine?'mine':'theirs'
   row.setAttribute('aria-label',mine?'我':'小牛')
@@ -629,6 +675,7 @@ function chat(){
   else line.textContent=text
   row.append(line);messages.append(row)
   messages.scrollTop=messages.scrollHeight
+  if(!mine&&!silent)answerSound(moving()?(text===null?240:160):0)
   if(text!==null)motion(row,[{opacity:0,translate:'0 12px',scale:.97},{opacity:1,translate:'0 0',scale:1}],440,mine?0:160)
  }
  bubble(null)
@@ -636,6 +683,7 @@ function chat(){
  e.preventDefault()
  const input=$('msg'),value=input.value.trim()
  if(!value)return
+ quietCow()
  bubble(value,true)
  let t=value.replace(/\s/g,''),reply
  input.value=''
@@ -651,7 +699,7 @@ function chat(){
  }else if(/换|选曲/.test(t)){songs();return}
  else if(/网页|设备|没声/.test(t)){home();reply='已停声。可以检查网页是否静音，或确认设备的音频输出。'}
  else{home();reply='我还没听懂，先把琴声停下来了。'}
- refreshTools();$('chatStop').hidden=mode!=='listen';bubble(reply);input.focus({preventScroll:true})
+ refreshTools();$('chatStop').hidden=mode!=='listen';bubble(reply,false,/停|不舒服|难受|太响|太尖|别弹|安静|静音/.test(t));input.focus({preventScroll:true})
  }
 }
 
@@ -904,7 +952,7 @@ function panelMotion(title,inside){
  })
 }
 modal.addEventListener('close',()=>{
- if(!modal.open&&$('conversation'))$('conversation').remove()
+ if(!modal.open){quietCow();$('conversation')?.remove()}
  if(!modal.open)document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('active',!i))
 })
 modal.addEventListener('change',e=>{
