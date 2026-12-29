@@ -25,6 +25,7 @@ THE SOFTWARE.
 //# sourceMappingURL=Midi.js.map
 ;
 const icons={
+importMidi:'M12 15V3M6.5 8.5 12 3l5.5 5.5M3 14v4a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3v-4',
 pulse:'M2 12h3l2-6 4 13 3-15 3 12 2-4h3',
 list:'M3 5h13M3 10h9M3 15h6m11 1V8l2 1m-2 7a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0',
 book:'M5 3h15v18H5zM9 3v18M3 8h3m-3 8h3m6-8h5',
@@ -377,7 +378,7 @@ function listTracks(){
  const ids=pool.filter(i=>matchesFilters(i))
  drawFacets(pool)
  const rec=onlyHearts||filters.some(v=>v>=0)?[]:suggestions()
- const rows=ids=>ids.map(i=>'<div class="track"><button class="item" data-track="'+i+'" aria-current="'+(!activeMidi&&i===song)+'" onclick="chooseSong('+i+')"><span class="trackName">'+tunes[i][0]+'<small>'+library[i].composer+'</small><small class="genre">'+categoryText(i)[0]+' · '+categoryText(i)[2]+'</small>'+'</span>'+tag(i)+'<time>'+duration(i)+'</time></button>'+heart(i)+'</div>').join('')
+ const rows=ids=>ids.map(i=>'<div class="track"><button class="item" data-track="'+i+'" aria-current="'+(!activeMidi&&i===song)+'" onclick="chooseSong('+i+')"><span class="trackName">'+tunes[i][0]+'<small>'+library[i].composer+'</small></span>'+tag(i)+'<time>'+duration(i)+'</time></button>'+heart(i)+'</div>').join('')
  $('trackRows').innerHTML=(rec.length?'<h3>为你推荐</h3><small>根据常听的作曲家、情绪与演奏形式</small>'+rows(rec)+'<h3>更多曲目</h3>':'')+rows(ids.filter(id=>!rec.includes(id)))+
  (ids.length?'':'<p>'+(onlyHearts&&!favorites.size?'轻点曲目旁的爱心，就能在这里找到它。':'没有匹配的曲目，试试其他筛选条件。')+'</p>')
  $('myLikes').setAttribute('aria-pressed',String(onlyHearts))
@@ -385,7 +386,7 @@ function listTracks(){
 }
 function songs(state){
  filters=state?.filters.slice()||[-1,-1,-1];expanded=-1;onlyHearts=state?.liked??false
- show('我的曲单','<div class="catalog"><div class="songTools"><button id="myLikes" aria-label="只看收藏" onclick="onlyHearts=!onlyHearts;listTracks()">'+icon('heart')+'</button><button onclick="document.getElementById(&quot;localMid&quot;).click()">导入 MIDI</button></div><input type="file" hidden id="localMid" accept=".mid,.midi" onchange="loadMidi(this.files[0])"><button id="mine" class="pill" onclick="midiPanel()"></button><small id="midError" role="status"></small><div class="filters">'+facets.map(({name},k)=>'<button id="facet'+k+'" aria-controls="options" onclick="switchFacet('+k+')">'+name+'</button>').join('')+'</div><div id="options" role="group" hidden></div></div><div id="trackRows"></div><small>点曲名立即播放。收藏与最近 100 次选曲仅保存在本机，重复选择后会推荐相近的旋律。导入的 MIDI 仅本次可用。</small>')
+ show('我的曲单','<div class="catalog"><div class="songTools"><button id="myLikes" aria-label="只看收藏" onclick="onlyHearts=!onlyHearts;listTracks()">'+icon('heart')+'</button><button id="importMidi" aria-label="导入 MIDI" title="导入 MIDI" onclick="document.getElementById(&quot;localMid&quot;).click()">'+icon('importMidi')+'</button></div><input type="file" hidden id="localMid" accept=".mid,.midi" onchange="loadMidi(this.files[0])"><button id="mine" class="pill" onclick="midiPanel()"></button><small id="midError" role="status"></small><div class="filters">'+facets.map(({name},k)=>'<button id="facet'+k+'" aria-controls="options" onclick="switchFacet('+k+')">'+name+'</button>').join('')+'</div><div id="options" role="group" hidden></div></div><div id="trackRows"></div><small>点曲名立即播放。收藏与最近 100 次选曲仅保存在本机，重复选择后会推荐相近的旋律。导入的 MIDI 仅本次可用。</small>')
  $('mine').style.display=imported?'':'none';if(imported)$('mine').textContent=imported.name
  const heading=content.querySelector('h2')
  const row=document.createElement('div')

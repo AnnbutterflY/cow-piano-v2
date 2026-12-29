@@ -456,14 +456,13 @@ html[data-route=player]::view-transition-new(foot){animation:quietIn .4s .48s ea
 .world #options [aria-pressed=true] .tag{outline:1px solid #ffe49e;outline-offset:2px}
 .world #options :disabled{opacity:.4;cursor:default}
 .world [hidden]{display:none!important}
-.world .genre{color:#c4d4ee}
 .world .trackName{padding-block:5px}
 @media(max-width:390px){.world .filters button{font-size:12px;gap:5px}.world .filters{gap:4px}}
 .songHeader,.songTools{display:flex;align-items:center;justify-content:space-between}
 #modal.world .songHeader h2{margin:0;font-size:clamp(21px,6.1vw,32px)}
-.songTools{gap:5px;color:var(--blue);font-size:13px}
+.songTools{gap:5px;color:#eeeafc}
 .songTools button{min-width:44px}
-.songTools #myLikes{color:#eeeafc}
+.songTools button:hover{color:var(--blue)}
 .songTools #myLikes[aria-pressed=true]{color:#ff9ebd}
 .songTools #myLikes[aria-pressed=true] svg{fill:currentColor}
 .world #trackRows{margin-top:8px}
