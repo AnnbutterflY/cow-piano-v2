@@ -531,7 +531,7 @@ function records(state){
   if(!byDate.has(item.day))byDate.set(item.day,[])
   byDate.get(item.day).push(item)
  }
- show('耳鸣日记','<div id="calendar"><div class="calHead"><button aria-label="上个月" onclick="changeMonth(-1)">‹</button><strong id="monthTitle"></strong><button aria-label="下个月" onclick="changeMonth(1)">›</button><button class="today" onclick="records()">今天</button></div><div class="week">'+[...'一二三四五六日'].map(s=>'<span>'+s+'</span>').join('')+'</div><div id="days"></div><div id="logs" aria-live="polite"></div><div class="row"><button class="pill blue" onclick="record()">记下此刻</button>'+(byDate.has('')?'<button class="pill" onclick="openDay(\'\')">未标日期</button>':'')+'</div><small>'+(saved?'贴纸与记录只保存在当前浏览器。':'当前浏览器无法保存，仅本次有效。')+'</small>'+(log.length?'<button class="erase" onclick="confirmErase()">清空记录</button>':'')+'</div>')
+ show('耳鸣日记','<div id="calendar"><div class="calHead"><button aria-label="上个月" onclick="changeMonth(-1)">‹</button><strong id="monthTitle"></strong><button aria-label="下个月" onclick="changeMonth(1)">›</button><button class="today" onclick="records()">今天</button></div><div class="week">'+[...'一二三四五六日'].map(s=>'<span>'+s+'</span>').join('')+'</div><div id="days"></div><div id="logs" aria-live="polite"></div><div class="row"><button class="pill blue" onclick="record()">记下此刻</button>'+(byDate.has('')?'<button class="pill" onclick="openDay(\'\')">未标日期</button>':'')+'</div>'+(saved?'':'<small>当前浏览器无法保存，仅本次有效。</small>')+(log.length?'<button class="erase" onclick="confirmErase()">清空记录</button>':'')+'</div>')
  drawMonth()
  if(state)content.scrollTop=state.top
 }
