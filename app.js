@@ -25,6 +25,8 @@ THE SOFTWARE.
 //# sourceMappingURL=Midi.js.map
 ;
 const icons={
+clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',
+send:'M12 20V4M5 11l7-7 7 7',
 importMidi:'M12 15V3M6.5 8.5 12 3l5.5 5.5M3 14v4a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3v-4',
 pulse:'M2 12h3l2-6 4 13 3-15 3 12 2-4h3',
 list:'M3 5h13M3 10h9M3 15h6m11 1V8l2 1m-2 7a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0',
@@ -129,13 +131,13 @@ function showCow(id=currentCow(),duration=0){
   cow.src=img.src
   $('dockCow').firstChild.src=img.src
   cow.alt='小牛 · '+cowNames[id]
-  $('pet').ariaLabel=cow.alt+'，摸摸小牛'
+  $('pet').ariaLabel=cow.alt+'，和小牛聊聊'
   if(duration)reactionTimer=setTimeout(()=>showCow(),duration)
  }
  img.onerror=()=>{if(serial===requestId){img.onerror=null;img.src=id+'.png'}}
  img.src=id+'.webp'
 }
-let speechTimeout,petCount=0
+let speechTimeout
 const calm=matchMedia('(prefers-reduced-motion: reduce)')
 function say(words,ms=2300){
  clearTimeout(speechTimeout)
@@ -143,11 +145,7 @@ function say(words,ms=2300){
  if(words&&ms)speechTimeout=setTimeout(()=>say(''),ms)
 }
 let beatAt=-5000
-$('pet').onclick=()=>{
- if(mode!=='listen')togglePlay()
- showCow([6,2,5,4,8][petCount++%5],2600)
- ripple(.5,.5)
-}
+$('pet').onclick=()=>chat()
 function stop(){
  request++
  player.onended=player.onerror=null
@@ -157,8 +155,10 @@ function stop(){
  if(groupBus){groupBus.disconnect();groupBus=null}
 say('');clearTimeout(timer);end=0;for(const o of voices)o.stop();voices.clear();volume()}
 function paint(){
+ refreshTools()
  document.body.classList.toggle('paused',mode==='pause')
  document.body.classList.toggle('dark',dark);document.body.classList.toggle('playing',mode==='listen')
+ if($('chatStop'))$('chatStop').hidden=mode!=='listen'
  $('play').ariaLabel=mode==='listen'?'暂停':mode==='pause'?'继续播放':'播放'
  hint.textContent=''
  $('theme').innerHTML=icon(dark?'sun':'moon')
@@ -403,18 +403,54 @@ function recordingInfo(){
 function select(label,k,items,value){
  return '<label>'+label+'<select id="'+k+'">'+items.map(([v,s])=>'<option value="'+v+'" '+(v==value?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'
 }
+let audible=22
+function syncVolume(){
+ $('level').value=vol.value
+ $('mute').innerHTML=icon(+vol.value?'sound':'silent')
+ $('mute').ariaLabel=+vol.value?'静音':'取消静音'
+ $('level').style.setProperty('--fill',vol.value+'%')
+}
+function refreshTools(){
+ $('tempo').textContent=prefs.speed+'×'
+ $('tempo').ariaLabel='播放速度 '+prefs.speed+' 倍'
+ $('sleep').innerHTML=icon('clock')+(prefs.time?'<span>'+prefs.time+'′</span>':'')
+ $('sleep').ariaLabel=prefs.time?'定时 '+prefs.time+' 分钟':'定时关闭，播放一遍'
+ $('sleep').classList.toggle('on',!!prefs.time)
+ $('tune').hidden=!activeMidi
+ syncVolume()
+}
+$('level').oninput=e=>{vol.value=+e.target.value;volume();syncVolume()}
+$('mute').onclick=()=>{
+ if(+vol.value){audible=+vol.value;vol.value=0}else vol.value=audible
+ volume();syncVolume()
+}
+function cycleSetting(key,values){
+ prefs[key]=values[(values.indexOf(prefs[key])+1)%values.length]
+ save('prefs',prefs)
+ if(key==='time'){
+  end=mode==='listen'&&prefs.time?Date.now()+prefs.time*60000:0
+  volume()
+  hint.textContent=''
+ }else if(activeMidi&&mode==='listen'){
+  const deadline=end
+  listen(true)
+  end=deadline
+ }else if(!activeMidi)player.playbackRate=prefs.speed
+ refreshTools()
+ nowInfo()
+}
+$('tempo').onclick=()=>cycleSetting('speed',[.75,1,1.2])
+$('sleep').onclick=()=>cycleSetting('time',[0,5,15,30])
 function settings(){
- show('听感调节','<label>音量<input type="range" id="gain" min="0" max="100" value="'+vol.value+'" oninput="this.nextElementSibling.value=this.value+&quot;%&quot;"><output>'+vol.value+'%</output></label>'+(activeMidi?select('音色','soft',[[1,'柔一点'],[0,'清脆']],+prefs.soft)+select('播放声部','solo',[[0,'全部声部'],[1,'只听主旋律']],prefs.solo||0)+trackControls()+select('音调','lower',[[0,'原调'],[1,'低八度']],+prefs.lower):'')
-+select('速度','speed',[[.75,'慢一点'],[1,'原速'],[1.2,'快一点']],prefs.speed)+select('陪听定时','time',[[0,'播放一遍'],[5,'5 分钟'],[15,'15 分钟'],[30,'30 分钟']],prefs.time)+'<small>定时播放会整首循环，应用设置或继续播放时重新计时，最后 8 秒渐弱。切到后台将停声。</small><button class="pill blue" onclick="applyPrefs()">应用设置</button>')
- if(activeMidi)trackNames()
+ if(!activeMidi)return
+ show('MIDI',select('音色','soft',[[1,'柔一点'],[0,'清脆']],+prefs.soft)+select('播放声部','solo',[[0,'全部声部'],[1,'只听主旋律']],prefs.solo||0)+trackControls()+select('音调','lower',[[0,'原调'],[1,'低八度']],+prefs.lower)+'<button class="pill blue" onclick="applyPrefs()">应用设置</button>')
+ trackNames()
 }
 function applyPrefs(){
- vol.value=+$('gain').value;volume()
- if(activeMidi)readTracks()
- for(const k of ['solo','soft','lower','speed','time'])if($(k))prefs[k]=+$(k).value
- save('prefs',prefs);modal.close();nowInfo()
- if(mode==='listen')listen(true)
- appear($('tune'),4)
+ readTracks()
+ for(const k of ['solo','soft','lower'])prefs[k]=+$(k).value
+ save('prefs',prefs);modal.close()
+ if(mode==='listen'){const deadline=end;listen(true);end=deadline}
 }
 const fields=[['听到的声音','说不清','蝉鸣声','嗡嗡声','嘶嘶声','其他'],['声音高低','说不清','偏低','中等','偏高'],['近一周的影响','说不清','没有影响','有些困扰','比较困扰','非常困扰']]
 function record(){
@@ -436,7 +472,7 @@ function details(){
 }
 function feedback(){
  if(mode==='listen')pause()
- vol.value=Math.min(+vol.value,12);volume()
+ vol.value=Math.min(+vol.value,12);volume();syncVolume()
  show('先歇一会儿','<img src="6.webp" alt="抱抱"><p>琴声已停。愿意记下刚才的感受吗？</p><div class="row">'+['太响','太尖','太重复','今天不想听'].map(v=>`<button class="pill" onclick="addLog('《'+(activeMidi?imported.name:tunes[song][0])+'》 · ${v}')">${v}</button>`).join('')+'</div>')
 }
 const decals=['暖阳','云朵','月牙','小花','星星','爱心']
@@ -561,13 +597,29 @@ function openDay(key,index=0){
 
 const advice='<small>若耳鸣同时伴随突然听力下降，请立即去耳鼻喉科或急诊，争取在 24 小时内接受评估。<a href="https://www.nice.org.uk/guidance/ng155/chapter/Recommendations#referral" target="_blank" rel="noopener">NICE 指南 1.2.3</a></small>'
 function guide(){
- show('怎么听？','<p>轻触星空、小牛或播放按钮，或在声波上滑动，旋律就会自动播放。松开手也能继续听。</p><p>播放时滑动声波会点亮星星。点圆形按钮可暂停或继续。</p><p>左右滑动或滚动鼠标滚轮可切换页面。曲单内上下滚动找歌，日历上左右滑动换月。点「听一听」返回播放页，点暂停或按 Esc 停声。切到后台会停止播放。曲目、调音偏好和可选记录保存在本机。</p><p>本网站提供音乐陪伴，不能诊断或治疗耳鸣。</p>'+advice+'<button class="link" onclick="recordingInfo()">录音来源</button>')
+ show('怎么听？','<p>轻触星空或播放按钮，或在声波上滑动，旋律就会自动播放。松开手也能继续听。</p><p>点小牛可用本机关键词对话，关闭后不保存。底部可记日记、调音量、切换倍速和定时。定时期间会循环播放，最后 8 秒渐弱。点圆形按钮可暂停或继续。</p><p>左右滑动或滚动鼠标滚轮可切换页面。曲单内上下滚动找歌，日历上左右滑动换月。点「听一听」返回播放页，点暂停或按 Esc 停声。切到后台会停止播放。曲目、调音偏好和可选记录保存在本机。</p><p>本网站提供音乐陪伴，不能诊断或治疗耳鸣。</p>'+advice+'<button class="link" onclick="recordingInfo()">录音来源</button>')
 }
 function chat(){
- show('和小牛聊聊','<img id="face" src="8.webp" alt="小牛"><p id="response" aria-live="polite">我能听懂一些简单指令，比如「轻一点」「暂停」或「换首歌」。</p><form class="row" id="ask"><input type="text" id="msg" aria-label="告诉小牛" placeholder="说给小牛听…" required maxlength="150"><button class="pill blue">发送</button></form><small>本机关键词回复，不保存聊天内容。</small>'+advice)
+ show('和小牛聊聊','<section id="conversation"><div id="messages" role="log" aria-live="polite"></div>'+advice+'<form id="ask"><button id="chatStop" type="button" aria-label="暂停" onclick="pause();this.hidden=true">'+icon('pause')+'</button><input type="text" id="msg" aria-label="告诉小牛" autocomplete="off" required maxlength="150"><button aria-label="发送" type="submit">'+icon('send')+'</button></form></section>')
+ $('chatStop').hidden=mode!=='listen'
+ const messages=$('messages')
+ function bubble(text,mine=false){
+  const row=document.createElement('div'),line=document.createElement('p')
+  row.className=mine?'mine':'theirs'
+  if(!mine){const img=document.createElement('img');img.src=$('cow').src;img.alt='小牛';row.append(img)}
+  line.textContent=text
+  row.append(line);messages.append(row)
+  messages.scrollTop=messages.scrollHeight
+  appear(row,6)
+ }
+ bubble('我在听。你可以对我说“轻一点”“暂停”或“换首歌”。')
  $('ask').onsubmit=e=>{
- e.preventDefault();let t=$('msg').value.replace(/\s/g,''),reply
- $('msg').value=''
+ e.preventDefault()
+ const input=$('msg'),value=input.value.trim()
+ if(!value)return
+ bubble(value,true)
+ let t=value.replace(/\s/g,''),reply
+ input.value=''
  if(/听不|听不到|听力|聋|耳朵|听着闷|听得不|听.*模糊|突然.*(声音|没声)|听清|听见不了/.test(t)){
  home();reply='琴声已停。如果突然听不清周围的声音，请立即去耳鼻喉科或急诊。如果只是网页没有声音，可以检查播放设置。'
  }else if(/停|不舒服|难受|太响|太尖|别弹/.test(t)){
@@ -577,7 +629,7 @@ function chat(){
  }else if(/换|选曲/.test(t)){songs();return}
  else if(/网页|设备|没声/.test(t)){home();reply='已停声。可以检查网页是否静音，或确认设备的音频输出。'}
  else{home();reply='我还没听懂，先把琴声停下来了。'}
- $('response').textContent=reply;appear($('response'));appear($('face'),5)
+ refreshTools();$('chatStop').hidden=mode!=='listen';bubble(reply);input.focus({preventScroll:true})
  }
 }
 
@@ -590,7 +642,7 @@ function trackNames(){
 }
 function readTracks(){imported.lead=+$('leadTrack').value;imported.mix=+$('mix').value}
 function midiPanel(){
- show('导入的音乐', '<p id="trackTitle"></p>'+trackControls()+'<small>同一轨里的音符会一起播放。可在听感调节中只听主旋律。</small><button class="pill blue" onclick="readTracks();home();activeMidi=true;modal.close();listen()">播放</button>')
+ show('导入的音乐', '<p id="trackTitle"></p>'+trackControls()+'<small>同一轨里的音符会一起播放。点底部调节图标可只听主旋律。</small><button class="pill blue" onclick="readTracks();home();activeMidi=true;modal.close();listen()">播放</button>')
  $('trackTitle').textContent=imported.name;trackNames()
 }
 async function loadMidi(file){
@@ -830,17 +882,11 @@ function panelMotion(title,inside){
  })
 }
 modal.addEventListener('close',()=>{
+ if(!modal.open&&$('conversation'))$('conversation').remove()
  if(!modal.open)document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('active',!i))
 })
 modal.addEventListener('change',e=>{
  if(e.target.matches('select'))appear(e.target,3)
-})
-modal.addEventListener('input',e=>{
- if(e.target.id==='gain'){
-  const output=e.target.nextElementSibling
-  output.style.color='var(--blue)'
-  output.style.scale=1+e.target.value/700
- }
 })
 let gripStart=0
 $('grip').onpointerdown=e=>{
@@ -910,9 +956,7 @@ function changeSky(){
  motion(veil,[{clipPath:'circle(145% at 90% 0)'},{clipPath:'circle(0% at 90% 0)'}],740).onfinish=()=>veil.remove()
 }
 
-pet.onpointerup=e=>{
- if(performance.now()>consumeClick&&stroke===e.pointerId&&mode!=='listen')togglePlay()
-}
+
 
 function initSky(){
  const scene=document.querySelector('.stage'),sky=$('stardust')

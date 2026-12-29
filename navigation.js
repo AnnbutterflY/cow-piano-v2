@@ -177,7 +177,7 @@ function show(title,html){
  if(inside&&isPage!==!!page)modal.close()
  modal.classList.toggle('world',isPage)
  modal.setAttribute('aria-label',title)
- content.innerHTML='<h2>'+title+'</h2>'+html+(!isPage&&mode==='listen'?'<button class="link" onclick="modal.close();home()">立即停声</button>':'')
+ content.innerHTML=title==='和小牛聊聊'?html:'<h2>'+title+'</h2>'+html+(!isPage&&mode==='listen'?'<button class="link" onclick="modal.close();home()">立即停声</button>':'')
  if(!modal.open)isPage?modal.show():modal.showModal()
  content.scrollTop=0
  if(isPage){
@@ -197,7 +197,7 @@ function routeBy(direction){
  if(dest>=0&&dest<=2)visit(dest)
 }
 function eligible(e){
- return (!modal.open||page)&&!e.target.closest('input,textarea,select,.filters,#options,.entries,#surface,#grip,a,[contenteditable]')
+ return (!modal.open||page)&&!e.target.closest('footer,input,textarea,select,.filters,#options,.entries,#surface,#grip,a,[contenteditable]')
 }
 document.addEventListener('pointerdown',e=>{
  if(journey&&page===journey.to)journey.transition.skipTransition()
