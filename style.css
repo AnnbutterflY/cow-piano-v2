@@ -466,3 +466,8 @@ html[data-route=player]::view-transition-new(foot){animation:quietIn .4s .48s ea
 .songTools #myLikes[aria-pressed=true]{color:#ff9ebd}
 .songTools #myLikes[aria-pressed=true] svg{fill:currentColor}
 .world #trackRows{margin-top:8px}
+.flight{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:7;contain:strict}
+.flight i,.flight b{position:absolute;pointer-events:none;background:#fff0b1}
+.flight i{left:0;top:0;width:17px;height:17px;clip-path:polygon(50% 0,61% 37%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 37%);offset-rotate:0deg}
+.flight b{width:2.4px;height:2.4px;margin:-1.2px;border-radius:50%;opacity:0}
+@media(prefers-reduced-motion:reduce){.flight{display:none}}

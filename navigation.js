@@ -28,7 +28,99 @@ function rememberPage(){
  }
  if(page===2&&$('days'))lastDay={date:focusDate,month:new Date(monthDate),top:content.scrollTop}
 }
+// Use viewport coordinates so the path also follows a scrolled list.
+let flight
+function musicAnchor(){
+ if(!page){
+  const b=$('orbit').getBoundingClientRect()
+  return {x:b.left+b.width/2,y:b.top+b.height/2,r:b.width*142/300}
+ }
+ const el=content.querySelector(page===1?'.item[aria-current=true] .trackName':'.day.selected')
+ const box=content.getBoundingClientRect(),b=el?.getBoundingClientRect()
+ if(b&&b.top>=box.top&&b.bottom<=box.bottom){
+  const x=b.left-(box.left-content.offsetLeft-modal.getBoundingClientRect().left)
+  return page===1?{x:x+8,y:b.top+11}:{x:x+b.width/2,y:b.top+b.height/2}
+ }
+ const dock=$('dockCow').getBoundingClientRect()
+ return {x:dock.left+dock.width/2,y:dock.top+dock.height/2}
+}
+function settlePage(from,to){
+ if(!to)return
+ const bounds=content.getBoundingClientRect()
+ const visible=[...content.querySelectorAll(to===1?'.track':'.day')].filter(el=>{
+  const b=el.getBoundingClientRect()
+  return b.bottom>bounds.top&&b.top<bounds.bottom
+ })
+ const selected=visible.findIndex(el=>el.matches('.selected')||el.querySelector('[aria-current=true]'))
+ const start=from?270:390
+ visible.forEach((el,i)=>{
+  const distance=selected<0?i:Math.abs(selected-i)
+  const lag=to===1?Math.min(distance,8)*40:Math.min(8,Math.abs(i%7-Math.max(selected,0)%7)+Math.abs(Math.floor(i/7)-Math.floor(Math.max(0,selected)/7)))*34
+  const initial=to===1?{translate:(from?-22:0)+'px '+(from?0:22)+'px'}:{scale:.82,translate:'0 9px'}
+  const a=el.animate([{...initial,opacity:0},{translate:'0 0',scale:1,opacity:1}],{delay:start+lag,duration:510,easing:'cubic-bezier(.22,.6,.28,1)',fill:'backwards'})
+  a.id='arrival'
+ })
+}
+function traceJourney(a,b){
+ if(!moving()||!CSS.supports('offset-distance','10%'))return
+ const orb=a.r?a:b.r?b:null,point=a.r?b:a
+ const pts=[]
+ if(orb){
+  // Follow the existing dotted rim, then peel away toward the destination.
+  const side=point.x<orb.x?1:-1
+  for(let i=0;i<=60;i++){
+   const angle=-2.32+i*3.04/60
+   pts.push([orb.x+side*orb.r*Math.cos(angle),orb.y+orb.r*Math.sin(angle)])
+  }
+  const [x,y]=pts[60],bend=Math.min(orb.r*.88,Math.hypot(point.x-x,point.y-y)*.45)
+  for(let i=1;i<=50;i++){
+   const t=i/50,u=1-t
+   pts.push([u*u*x+2*t*u*(x-side*bend)+t*t*point.x,u*u*y+2*t*u*(y+bend)+t*t*point.y])
+  }
+  if(b.r)pts.reverse()
+ }else{
+  const dx=b.x-a.x,dy=b.y-a.y
+  if(Math.hypot(dx,dy)<24)return
+  for(let i=0;i<=90;i++){
+   const t=i/90
+   pts.push([a.x+dx*t,a.y+dy*t-Math.sin(t*Math.PI)*Math.min(85,innerHeight*.1)])
+  }
+ }
+ const d='M'+pts.map(([x,y])=>x.toFixed(1)+' '+y.toFixed(1)).join(' L')
+ const layer=document.createElement('div')
+ layer.className='flight'
+ layer.setAttribute('aria-hidden','true')
+ layer.innerHTML='<svg width="100%" height="100%"><path d="'+d+'" fill="none" stroke="#ffe7a4" stroke-width="1" stroke-linecap="round"/></svg><i></i>'
+ document.body.append(layer)
+ flight=layer
+ const star=layer.lastChild
+ star.style.offsetPath='path("'+d+'")'
+ const time=orb?1190:970
+ const timing={duration:time,easing:'cubic-bezier(.34,0,.24,1)',fill:'both'}
+ star.animate([{offsetDistance:'0%',scale:.42},{offsetDistance:'100%',scale:1}],timing)
+ const line=layer.querySelector('path')
+ const len=line.getTotalLength()
+ const segment=len*.34
+ line.style.strokeDasharray=segment+' '+len
+ line.animate([{strokeDashoffset:segment,opacity:0},{opacity:.44,offset:.32},{strokeDashoffset:-len,opacity:0}],timing)
+ // A short trail fades into the target, leaving no permanent decoration.
+ const dots=document.createDocumentFragment()
+ const tail=Array.from({length:40},(_,i)=>{
+  const dot=document.createElement('b'),p=line.getPointAtLength(len*i/39)
+  dot.style.left=p.x+'px';dot.style.top=p.y+'px'
+  dots.append(dot)
+  return dot
+ })
+
+ layer.append(dots)
+ tail.forEach((dot,i)=>{
+  const t=i/39
+  dot.animate([{opacity:0,offset:Math.max(0,t-.04)},{opacity:.71,offset:t},{opacity:0,offset:Math.min(1,t+.37)}],timing)
+ })
+ layer.animate([{opacity:0},{opacity:1,offset:.16},{opacity:1,offset:.75},{opacity:0}],time).onfinish=()=>layer.remove()
+}
 function visit(next){
+ flight?.remove()
  if(journey){
   if(journey.to===next)return
   journey.transition.skipTransition()
@@ -45,6 +137,7 @@ function visit(next){
  const root=document.documentElement
  root.dataset.direction=next>page?'forward':'back'
  root.dataset.route=page&&next?'side':'player'
+ const origin=musicAnchor(),from=page
  const trip={to:next}
  journey=trip
  trip.transition=document.startViewTransition(()=>{
@@ -52,6 +145,9 @@ function visit(next){
   rememberPage()
   root.dataset.entering='yes'
   openPage(next)
+  const target=musicAnchor()
+  settlePage(from,next)
+  traceJourney(origin,target)
  })
  // Interrupting a pending snapshot rejects ready even when the DOM update succeeds.
  trip.transition.ready.catch(error=>{
@@ -105,6 +201,10 @@ function eligible(e){
 }
 document.addEventListener('pointerdown',e=>{
  if(journey&&page===journey.to)journey.transition.skipTransition()
+ if(flight?.isConnected){
+  flight.remove()
+  for(const a of content.getAnimations({subtree:true}))if(a.id==='arrival')a.finish()
+ }
  if(!e.isPrimary||e.button!==0||!eligible(e))return
  gesture={x:e.clientX,y:e.clientY,id:e.pointerId,area:document.elementFromPoint(e.clientX,e.clientY)?.closest('#days')?'month':'page',el:page?content:document.querySelector('.art')}
 },true)

@@ -379,7 +379,7 @@ function listTracks(){
  drawFacets(pool)
  const rec=onlyHearts||filters.some(v=>v>=0)?[]:suggestions()
  const rows=ids=>ids.map(i=>'<div class="track"><button class="item" data-track="'+i+'" aria-current="'+(!activeMidi&&i===song)+'" onclick="chooseSong('+i+')"><span class="trackName">'+tunes[i][0]+'<small>'+library[i].composer+'</small></span>'+tag(i)+'<time>'+duration(i)+'</time></button>'+heart(i)+'</div>').join('')
- $('trackRows').innerHTML=(rec.length?'<h3>为你推荐</h3><small>根据常听的作曲家、情绪与演奏形式</small>'+rows(rec)+'<h3>更多曲目</h3>':'')+rows(ids.filter(id=>!rec.includes(id)))+
+ $('trackRows').innerHTML=(rec.length?'<h3>为你推荐</h3>'+rows(rec)+'<h3>更多曲目</h3>':'')+rows(ids.filter(id=>!rec.includes(id)))+
  (ids.length?'':'<p>'+(onlyHearts&&!favorites.size?'轻点曲目旁的爱心，就能在这里找到它。':'没有匹配的曲目，试试其他筛选条件。')+'</p>')
  $('myLikes').setAttribute('aria-pressed',String(onlyHearts))
 
