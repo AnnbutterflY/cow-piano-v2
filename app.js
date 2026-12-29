@@ -126,6 +126,7 @@ function showCow(id=currentCow(),duration=0){
   const cow=$('cow')
   if(cow.src!==img.src)motion(cow,[{opacity:.55,scale:.94},{opacity:1,scale:1}],480)
   cow.src=img.src
+  $('dockCow').firstChild.src=img.src
   cow.alt='小牛 · '+cowNames[id]
   $('pet').ariaLabel=cow.alt+'，摸摸小牛'
   if(duration)reactionTimer=setTimeout(()=>showCow(),duration)
@@ -337,11 +338,13 @@ function listTracks(){
  $('allTracks').setAttribute('aria-pressed',String(!onlyHearts))
  document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.filter===filterMood)))
 }
-function songs(){
- filterMood=-1;onlyHearts=false
+function songs(state){
+ filterMood=state?.mood??-1;onlyHearts=state?.liked??false
  show('我的曲单','<div class="catalog"><div class="tabs"><button id="allTracks" onclick="onlyHearts=false;listTracks()"></button><button id="myLikes" onclick="onlyHearts=true;listTracks()"></button><button onclick="document.getElementById(&quot;localMid&quot;).click()">导入 MIDI</button></div><input type="file" hidden id="localMid" accept=".mid,.midi" onchange="loadMidi(this.files[0])"><button id="mine" class="pill" onclick="midiPanel()"></button><small id="midError" role="status"></small><input type="search" id="searchTune" aria-label="搜索曲名或作曲家" placeholder="搜索曲名或作曲家" oninput="listTracks()"><div class="filters">'+['不限',...moods].map((m,i)=>'<button data-filter="'+(i-1)+'" onclick="filterMood='+(i-1)+';listTracks()"><span class="tag tone'+(i-1)+'">'+m+'</span></button>').join('')+'</div></div><button class="sourceButton" onclick="recordingInfo()">录音来源与演奏信息 ↗</button><div id="trackRows"></div><small>点曲名立即播放。收藏与最近 100 次选曲仅保存在本机，重复选择后会推荐相近的旋律。导入的 MIDI 仅本次可用。</small>')
  $('mine').style.display=imported?'':'none';if(imported)$('mine').textContent=imported.name
+ if(state)$('searchTune').value=state.query
  listTracks()
+ if(state){content.scrollTop=state.top;content.querySelector('.filters').scrollLeft=state.left}
 }
 
 function recordingInfo(){
@@ -436,9 +439,9 @@ function addLog(v){
  appear(document.querySelector('.day.selected .sticker'),-15)
 }
 let focusDate,monthDate,byDate
-function records(){
- focusDate=dayKey(new Date())
- monthDate=new Date(focusDate+'T12:00:00')
+function records(state){
+ focusDate=state?.date??dayKey(new Date())
+ monthDate=state?new Date(state.month):new Date(focusDate+'T12:00:00')
  monthDate.setDate(1)
  byDate=new Map()
  for(const item of log.map(entryData)){
@@ -447,6 +450,7 @@ function records(){
  }
  show('耳鸣日记','<div id="calendar"><div class="calHead"><button aria-label="上个月" onclick="changeMonth(-1)">‹</button><strong id="monthTitle"></strong><button aria-label="下个月" onclick="changeMonth(1)">›</button><button class="today" onclick="records()">今天</button></div><div class="week">'+[...'一二三四五六日'].map(s=>'<span>'+s+'</span>').join('')+'</div><div id="days"></div><div id="logs" aria-live="polite"></div><div class="row"><button class="pill blue" onclick="record()">记下此刻</button>'+(byDate.has('')?'<button class="pill" onclick="openDay(\'\')">未标日期</button>':'')+'</div><small>'+(saved?'贴纸与记录只保存在当前浏览器。':'当前浏览器无法保存，仅本次有效。')+'</small>'+(log.length?'<button class="erase" onclick="confirmErase()">清空记录</button>':'')+'</div>')
  drawMonth()
+ if(state)content.scrollTop=state.top
 }
 function confirmErase(){
  show('清空耳鸣日记？','<p>将永久删除本机的 '+log.length+' 条记录和贴纸。</p><div class="row"><button class="pill blue" onclick="records()">保留记录</button><button class="pill" onclick="log=[];save(\'log\',log);records()">确认清空</button></div>')

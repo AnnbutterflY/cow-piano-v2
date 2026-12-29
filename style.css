@@ -351,7 +351,7 @@ body[data-page="2"] #modal.world::after{opacity:1}
 .world #dockName{white-space:nowrap;max-width:70%;text-overflow:ellipsis;overflow:hidden;display:block;font-size:14px}
 .world #dockPlay{border-radius:50%;background:#ffe7a3;color:#272650}
 .world:not([open]){pointer-events:none}
-body:not(.playing):not(.paused) .world #dock{display:none}
+
 .playing .art #orbit .tide{display:none}
 .playing #orbit{height:min(92%,80vw)}
 .playing .art #pet{height:min(64%,55vw)}
@@ -388,4 +388,60 @@ body:not(.playing):not(.paused) .world #dock{display:none}
 @keyframes place{from{opacity:.25;scale:.62;rotate:-20deg}to{scale:1;rotate:0deg}}
 @keyframes slowLight{to{translate:7% -4%;scale:1.1}}
 
-.passage{position:fixed;inset:0;width:100%;height:100%;z-index:7;touch-action:none}
+/* The small player is the same destination on both secondary pages. */
+.world #dock{gap:8px;padding-inline:max(4vw,calc((100vw - 640px)/2));background:linear-gradient(transparent,#17193880)}
+.world #dockName{text-align:left;flex:1;min-width:0;max-width:none}
+.world #dockCow img{display:block;width:40px;height:40px;object-fit:contain;transform:rotate(-4deg);background:transparent;margin:0}
+.world #dockCow{background:#fff1c1;border-radius:50%;height:44px;width:44px}
+.world #dockPlay{height:44px;width:44px}
+@media(max-height:520px){.world #dockCow{scale:.83}}
+@media(prefers-reduced-motion:no-preference){
+ html[data-route]{--drift:clamp(42px,16vw,145px)}
+ html[data-direction=back]{--drift:clamp(-145px,-16vw,-42px)}
+ html[data-route] :is(main .art,main .player,main footer){transition:none}
+ html[data-route] nav .active::after{view-transition-name:cursor}
+ html[data-route]:not([data-entering]) .world[open] #content{view-transition-name:sheet}
+ html[data-route=player] body[data-page="0"] #pet,html[data-route=player] .world[open] #dockCow{view-transition-name:companion}
+ html[data-route=player] body[data-page="0"] #play,html[data-route=player] .world[open] #dockPlay{view-transition-name:control}
+ html[data-route=player] body[data-page="0"] #label,html[data-route=player] .world[open] #dockName{view-transition-name:melody}
+ html[data-route]::view-transition{pointer-events:none}
+ html[data-route]::view-transition-group(*){animation-duration:920ms;animation-timing-function:cubic-bezier(.38,0,.2,1)}
+ html[data-route]::view-transition-group(cursor){animation-duration:660ms}
+ html[data-route]::view-transition-old(sheet){animation:depart 510ms ease-in-out both}
+ html[data-route][data-entering] .world[open] #content{animation:approach 690ms 225ms cubic-bezier(.22,.58,.27,1) both}
+ html[data-route=player]::view-transition-group(companion){z-index:4}
+ html[data-route=player]::view-transition-group(melody){z-index:3}
+ html[data-route=player]::view-transition-group(control){z-index:3}
+ html[data-route=player]::view-transition-old(melody),html[data-route=player]::view-transition-new(melody){object-fit:contain;object-position:center}
+}
+@keyframes depart{to{transform:translateX(calc(-1 * var(--drift)));opacity:0}}
+@keyframes approach{from{transform:translateX(var(--drift));opacity:0}}
+html[data-route]::view-transition-group(*),html[data-route]::view-transition-image-pair(*),html[data-route]::view-transition-old(*),html[data-route]::view-transition-new(*){pointer-events:none}
+html[data-route=player] body[data-page="0"] #orbit{view-transition-name:skyline}
+html[data-route=player]::view-transition-old(skyline){animation:quietOut .32s ease-out both}
+html[data-route=player]::view-transition-new(skyline){animation:quietIn .52s .38s ease-in-out both}
+html[data-route=player] body[data-page="0"] .player{view-transition-name:transport}
+html[data-route=player]::view-transition-old(transport){animation:quietOut .28s ease-out both}
+html[data-route=player]::view-transition-new(transport){animation:quietIn .44s .47s ease-in-out both}
+html[data-route=player]::view-transition-old(sheet){animation:quietOut .38s ease-in-out both}
+html[data-route=player][data-entering] .world[open] #content{animation:quietIn .55s .4s ease-in-out both}
+@keyframes quietOut{to{opacity:0}}
+@keyframes quietIn{from{opacity:0}}
+html[data-route]{touch-action:pan-y pinch-zoom;view-transition-name:none}
+html[data-route=player]::view-transition-old(melody){animation:quietOut .39s ease-in both}
+html[data-route=player]::view-transition-new(melody){animation:quietIn .46s .39s ease-out both}
+html[data-route=player] body[data-page="0"] footer{view-transition-name:foot}
+html[data-route=player]::view-transition-old(foot){animation:quietOut .3s ease-out both}
+html[data-route=player]::view-transition-new(foot){animation:quietIn .4s .48s ease-in-out both}
+@media(prefers-reduced-motion:no-preference){
+ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:3;opacity:0;background:linear-gradient(155deg,#151b4adb,#302653e8 72%,#171642f5);transition:opacity .66s ease}
+ body:is([data-page="1"],[data-page="2"])::before{opacity:1}
+ #modal.world{background:transparent}
+ html[data-route=player][data-entering] .world #dock>button:last-child{animation:quietIn .4s .42s both}
+}
+@media(prefers-reduced-motion:no-preference){
+ @supports not (view-transition-name: companion){
+  #modal.world[open] #content{animation:quietIn .65s ease-out both}
+  body[data-page="0"] main .player,body[data-page="0"] main .art{transition:opacity .65s}
+ }
+}
