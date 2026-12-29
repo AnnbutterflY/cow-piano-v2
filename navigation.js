@@ -176,6 +176,7 @@ function show(title,html){
  const isPage=target>0,inside=modal.open
  if(inside&&isPage!==!!page)modal.close()
  modal.classList.toggle('world',isPage)
+ modal.classList.toggle('talk',title==='和小牛聊聊')
  modal.setAttribute('aria-label',title)
  content.innerHTML=title==='和小牛聊聊'?html:'<h2>'+title+'</h2>'+html+(!isPage&&mode==='listen'?'<button class="link" onclick="modal.close();home()">立即停声</button>':'')
  if(!modal.open)isPage?modal.show():modal.showModal()

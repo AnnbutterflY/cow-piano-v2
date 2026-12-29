@@ -599,20 +599,39 @@ const advice='<small>若耳鸣同时伴随突然听力下降，请立即去耳�
 function guide(){
  show('怎么听？','<p>轻触星空或播放按钮，或在声波上滑动，旋律就会自动播放。松开手也能继续听。</p><p>点小牛可用本机关键词对话，关闭后不保存。底部可记日记、调音量、切换倍速和定时。定时期间会循环播放，最后 8 秒渐弱。点圆形按钮可暂停或继续。</p><p>左右滑动或滚动鼠标滚轮可切换页面。曲单内上下滚动找歌，日历上左右滑动换月。点「听一听」返回播放页，点暂停或按 Esc 停声。切到后台会停止播放。曲目、调音偏好和可选记录保存在本机。</p><p>本网站提供音乐陪伴，不能诊断或治疗耳鸣。</p>'+advice+'<button class="link" onclick="recordingInfo()">录音来源</button>')
 }
+function placeConversation(){
+ if(!modal.open||!modal.classList.contains('talk'))return
+ const art=document.querySelector('.art'),view=window.visualViewport
+ const height=Math.min(innerHeight,view?.height||innerHeight),top=view?.offsetTop||0
+ const room=height<450?Math.min(110,height*.27):Math.min(height*.4,350)
+ modal.style.setProperty('--room',room+'px')
+ modal.style.setProperty('--visible',height+'px')
+ modal.style.setProperty('--offset',top+'px')
+ const x=innerWidth/2-art.offsetLeft-art.offsetWidth/2
+ const y=top+room*.54-art.offsetTop-art.offsetHeight/2
+ const scale=Math.min(1.16,room/Math.max(1,$('orbit').offsetWidth))
+ art.style.setProperty('--meeting','translate('+x+'px,'+y+'px) scale('+scale+')')
+}
+window.visualViewport?.addEventListener('resize',placeConversation)
+window.visualViewport?.addEventListener('scroll',placeConversation)
+new ResizeObserver(placeConversation).observe($('orbit'))
+window.addEventListener('resize',placeConversation)
 function chat(){
- show('和小牛聊聊','<section id="conversation"><div id="messages" role="log" aria-live="polite"></div>'+advice+'<form id="ask"><button id="chatStop" type="button" aria-label="暂停" onclick="pause();this.hidden=true">'+icon('pause')+'</button><input type="text" id="msg" aria-label="告诉小牛" autocomplete="off" required maxlength="150"><button aria-label="发送" type="submit">'+icon('send')+'</button></form></section>')
+ show('和小牛聊聊','<section id="conversation"><div id="messages" role="log" aria-live="polite"></div><form id="ask"><button id="chatStop" type="button" aria-label="暂停" onclick="pause();this.hidden=true">'+icon('pause')+'</button><input type="text" id="msg" aria-label="告诉小牛" autocomplete="off" required maxlength="150"><button aria-label="发送" type="submit">'+icon('send')+'</button></form></section>')
  $('chatStop').hidden=mode!=='listen'
+ placeConversation()
  const messages=$('messages')
  function bubble(text,mine=false){
   const row=document.createElement('div'),line=document.createElement('p')
   row.className=mine?'mine':'theirs'
-  if(!mine){const img=document.createElement('img');img.src=$('cow').src;img.alt='小牛';row.append(img)}
-  line.textContent=text
+  row.setAttribute('aria-label',mine?'我':'小牛')
+  if(text===null)line.innerHTML=advice
+  else line.textContent=text
   row.append(line);messages.append(row)
   messages.scrollTop=messages.scrollHeight
-  appear(row,6)
+  if(text!==null)motion(row,[{opacity:0,translate:'0 12px',scale:.97},{opacity:1,translate:'0 0',scale:1}],440,mine?0:160)
  }
- bubble('我在听。你可以对我说“轻一点”“暂停”或“换首歌”。')
+ bubble(null)
  $('ask').onsubmit=e=>{
  e.preventDefault()
  const input=$('msg'),value=input.value.trim()

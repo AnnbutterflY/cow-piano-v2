@@ -485,19 +485,51 @@ footer #level{appearance:none;pointer-events:auto;touch-action:none;min-width:0;
 #tempo{font-size:14px;min-width:52px}
 #sleep{gap:3px;font-size:12px}
 #sleep.on{color:var(--gold)}
-#talkBadge{position:absolute;top:8%;right:1%;display:grid;place-items:center;background:#282b58;color:#ffe7a0;width:36px;height:36px;border-radius:50%;box-shadow:0 0 0 2px #ffedb7;pointer-events:none}
-#modal:has(#conversation){background:linear-gradient(150deg,#343960,#202349);color:#fff7db;--white:#282c54;--dim:#d5d7ee;--blue:#ffe49e}
-#conversation{padding-top:18px;display:flex;flex-direction:column;gap:16px}
-#conversation small{line-height:1.65;margin:0;font-size:13px}
-#messages{max-height:42dvh;overflow:auto;overscroll-behavior:contain;min-height:min(130px,26dvh);padding:6px 2px;scrollbar-width:thin}
-#messages>div{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px}
+/* The moon stays in the sky when the player becomes a conversation. */
+#whisper{position:absolute;top:7%;right:1%;display:flex;align-items:center;justify-content:center;gap:5px;min-width:46px;height:28px;background:#fff2c9;color:#4c4679;border-radius:60% 48% 56% 47%;rotate:7deg;pointer-events:none;box-shadow:0 3px 14px #20184536}
+#whisper::before{content:"";position:absolute;bottom:-4px;left:8px;width:12px;height:10px;background:inherit;clip-path:polygon(18% 0,100% 0,0 100%)}
+#whisper i{background:currentColor;width:4px;height:4px;border-radius:50%}
+body:has(.talk[open]) :is(header,.player,footer,#whisper){opacity:0;pointer-events:none}
+body:has(.talk[open]) .art{transform:var(--meeting);mask-image:none}
+body:has(.talk[open]) #scenery{opacity:.24}
+#modal.talk{position:fixed;inset:var(--offset,0px) 0 auto;margin:0;width:100%;max-width:none;height:var(--visible,100dvh);max-height:none;background:transparent;border:0;box-shadow:none;border-radius:0;color:#fff8dc;padding:0;overflow:hidden;animation:none;transform:none;transition:none}
+#modal.talk::backdrop{background:linear-gradient(transparent 22%,#17184444 50%,#12133599);backdrop-filter:none;animation:none}
+#modal.talk #grip{display:none}
+#modal.talk .close{position:absolute;z-index:3;right:max(4vw,env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top));color:#fff5ce;background:none;width:44px;font-size:30px;font-weight:400}
+#modal.talk #content{width:min(100%,590px);margin:0 auto;padding:var(--room,40dvh) 0 0;height:100%;max-height:none;overflow:hidden;flex:none}
+#conversation{height:100%;display:flex;flex-direction:column;gap:12px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+#messages{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:20px 6% 0}
+#messages>div{display:flex;justify-content:flex-start;position:relative;margin-bottom:15px}
+#messages p{position:relative;margin:0;max-width:86%;padding:13px 19px;border-radius:22px 22px 22px 5px;overflow-wrap:anywhere;font-size:16px;line-height:1.75;color:#29274f;background:#fff2c9}
+#messages .theirs:first-child{justify-content:center;margin:0 auto 24px}
+#messages .theirs:first-child p{width:100%;max-width:445px;padding:20px 23px;border-radius:28px;text-align:left;box-shadow:0 12px 36px #0d10342b;background:linear-gradient(130deg,#fff7df,#ffedbc)}
+#messages .theirs:first-child p:before{content:"";position:absolute;bottom:calc(100% - 1px);left:calc(50% - 14px);width:28px;height:17px;background:#fff2ce;clip-path:polygon(0 100%,26% 74%,45% 39%,50% 0,58% 38%,77% 76%,100% 100%)}
+#messages small{font:inherit;color:inherit;display:inline;margin:0}
+#messages a{color:#464494;white-space:nowrap;text-underline-offset:3px;margin-left:4px}
 #messages .mine{justify-content:flex-end}
-#messages img{width:38px;height:38px;background:#ffeab4;margin:0;object-fit:contain;flex:none;filter:none}
-#messages p{max-width:76%;margin:0;overflow-wrap:anywhere;padding:11px 15px;font-size:15px;color:#f7f6ff;background:#ffffff19;border-radius:4px 19px 19px 19px}
-#messages .mine p{background:#ffe7a8;color:#302848;border-radius:19px 4px 19px 19px}
-#ask{display:flex;gap:8px;align-items:center}
-#ask #msg{background:#ffffff14;border:1px solid #ffffff35;max-width:none;min-width:0;border-radius:23px;min-height:46px;padding:9px 16px;font-size:16px;color:#fff}
-#ask button{width:44px;height:44px;border-radius:50%;background:#ffe7a8;color:#252650}
-#ask #chatStop{color:#ffe7a8;background:#ffffff18}
-@media(max-width:600px){#conversation{padding-top:30px}}
-@media(max-height:520px){#conversation{gap:8px}#messages{max-height:30dvh}}
+#messages .mine p{background:#655e9b;color:white;border-radius:22px 22px 5px 22px}
+#ask{display:flex;align-items:center;gap:9px;margin:0 6%;padding:4px 5px 4px 14px;background:#ffffff12;border-radius:32px;box-shadow:inset 0 0 0 1px #fff5cf4a}
+#ask:focus-within{box-shadow:inset 0 0 0 1px #ffe79a}
+#ask #msg{color:white;background:none;font-size:16px;min-height:44px;min-width:0;max-width:none;border:none;outline:none;padding:6px}
+#ask button{width:44px;height:44px;border-radius:50%;background:#ffeaab;color:#282852}
+#ask #chatStop{background:none;color:#ffeaab}
+@media(max-height:520px){
+ #conversation{padding-bottom:5px;gap:4px}
+ #messages{padding-top:16px}
+ #messages .theirs:first-child p{font-size:14px;padding:10px 16px;line-height:1.5}
+}
+@media(prefers-reduced-motion:no-preference){
+ #whisper{animation:floatTalk 4.6s ease-in-out infinite;transition:opacity .2s}
+ #whisper i{animation:dotTalk 3.8s ease-in-out infinite}
+ #whisper i:nth-child(2){animation-delay:.15s}
+ #whisper i:nth-child(3){animation-delay:.3s}
+ body>header{transition:opacity .38s}
+ main .art{transition:opacity .4s,transform .78s cubic-bezier(.32,.05,.18,1)}
+ .talk[open] #messages .theirs:first-child{transform-origin:50% 0;animation:speak .72s .24s cubic-bezier(.24,.63,.25,1) both}
+ .talk[open] #ask{animation:compose .6s .42s ease-out both}
+ .talk[open] .close{animation:quietIn .5s both}
+}
+@keyframes floatTalk{50%{translate:1px -5px;rotate:2deg}}
+@keyframes dotTalk{0%,30%,100%{translate:0 0;opacity:.68}15%{translate:0 -3px;opacity:1}}
+@keyframes speak{from{opacity:0;transform:translateY(-24px) scale(.82)}to{opacity:1;transform:none}}
+@keyframes compose{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
