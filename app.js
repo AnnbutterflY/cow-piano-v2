@@ -422,7 +422,10 @@ $('mute').onclick=()=>{
  volume();syncVolume()
 }
 function cycleSetting(key,values){
- prefs[key]=values[(values.indexOf(prefs[key])+1)%values.length]
+ applySetting(key,values[(values.indexOf(prefs[key])+1)%values.length])
+}
+function applySetting(key,value){
+ prefs[key]=value
  save('prefs',prefs)
  if(key==='time'){
   end=mode==='listen'&&prefs.time?Date.now()+prefs.time*60000:0
@@ -614,7 +617,7 @@ window.visualViewport?.addEventListener('scroll',placeConversation)
 new ResizeObserver(placeConversation).observe($('orbit'))
 window.addEventListener('resize',placeConversation)
 function chat(){
- show('和小牛聊聊','<section id="conversation"><div id="messages" role="log" aria-live="polite"></div><form id="ask"><button id="chatStop" type="button" aria-label="暂停" onclick="pause();this.hidden=true">'+icon('pause')+'</button><input type="text" id="msg" aria-label="告诉小牛" autocomplete="off" required maxlength="150"><button aria-label="发送" type="submit">'+icon('send')+'</button></form></section>')
+ show('和小牛聊聊','<section id="conversation"><div id="messages" role="log" aria-live="polite"></div><form id="ask"><button id="chatStop" type="button" aria-label="暂停" onclick="pause();this.hidden=true">'+icon('pause')+'</button><input type="text" id="msg" aria-label="告诉小牛" placeholder="想说些什么？如“慢一点”" autocomplete="off" required maxlength="150"><button aria-label="发送" type="submit">'+icon('send')+'</button></form></section>')
  $('chatStop').hidden=mode!=='listen'
  placeConversation()
  const messages=$('messages')
@@ -640,6 +643,9 @@ function chat(){
  home();reply='琴声已停。如果突然听不清周围的声音，请立即去耳鼻喉科或急诊。如果只是网页没有声音，可以检查播放设置。'
  }else if(/停|不舒服|难受|太响|太尖|别弹/.test(t)){
  home();vol.value=Math.min(+vol.value,12);volume();reply='停下来了。先安静一会儿吧。'
+ }else if(/^(请|能不能|可以)?(播放|速度|音乐|节奏)?(再)?(慢一点|慢点|慢一些|放慢|减速)(吗|吧)?[。！!？?]*$/.test(t)){
+  if(prefs.speed<=.75)reply='已经是最慢的 0.75 倍速了。'
+  else{applySetting('speed',prefs.speed>1?1:.75);reply='好，已调到 '+prefs.speed+' 倍速。'}
  }else if(/轻|调低|小声|小点|小一/.test(t)){
  vol.value=Math.max(0,+vol.value-6);volume();reply='网页音量已调到 '+vol.value+'%。'
  }else if(/换|选曲/.test(t)){songs();return}
