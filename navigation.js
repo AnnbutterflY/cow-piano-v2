@@ -53,6 +53,10 @@ function visit(next){
   root.dataset.entering='yes'
   openPage(next)
  })
+ // Interrupting a pending snapshot rejects ready even when the DOM update succeeds.
+ trip.transition.ready.catch(error=>{
+  if(error.name!=='AbortError')console.warn(error)
+ })
  trip.transition.finished.finally(()=>{
   if(journey!==trip)return
   journey=null
