@@ -670,7 +670,7 @@ async function answerSound(delay){
  }
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)quietCow()})
-let turn=0,mooEnabled=read('moo-enabled',true),lastMoo=-Infinity,mooDeck=[],lastCall=read('last-moo',-1)
+let mooEnabled=read('moo-enabled',true),mooDeck=[],lastCall=read('last-moo',-1)
 function chooseCall(){
  if(!mooDeck.length){
   mooDeck=[0,1,2,3]
@@ -745,39 +745,34 @@ function chat(){
   const t=value.replace(/[\s。！!？?，,]/g,'')
   let result=chosen||safety(t),reply,silent=false
   if(!result&&previous?.urgent&&/^(怎么办|还有呢|然后呢|还有吗)$/.test(t))result=previous
-  if(result?.urgent){home();silent=true}
+  if(result?.urgent)home()
   if(!result){
    if(/^(关掉哞声|关闭牛叫|不想听牛叫|别叫了?|不要叫了?|别哞了?|关掉牛叫|牛叫太吵了?)$/.test(t)){
     setCowSound(false);reply='好，牛叫已关闭。音乐音量不变。';silent=true
    }else if(/^(打开牛叫|开启牛叫|恢复牛叫)$/.test(t)){
-    setCowSound(true);reply='好，我会偶尔轻轻哞一声。';silent=true
+    setCowSound(true);reply='好，每次回复我都会轻轻哞一声。'
    }else if(/^(请|帮我|先|小牛)?(停|停下|停止|暂停|停一下|别弹|别放|别播|安静|静音|关掉音乐|太响|太尖|不舒服|难受|关掉声音|停一停|别放音乐)(音乐|播放|一下|了|吧|一会儿|下来)?$/.test(t)||/音乐太响|听着难受|声音太大|听着不舒服|别再放/.test(t)){
     home();silent=true;reply='停下来了。先安静一会儿吧。'
    }else if(/^(请|能不能|可以)?(播放|速度|音乐|节奏)?(再)?(慢一点|慢点|慢一些|放慢|减速)(吗|吧)?$/.test(t)){
     if(prefs.speed<=.75)reply='已经是最慢的 0.75 倍速了。'
     else{applySetting('speed',prefs.speed>1?1:.75);reply='好，已调到 '+prefs.speed+' 倍速。'}
    }else if(/^(请|帮我|把|可以)?(音乐|声音|音量)?(再)?(轻一点|轻点|轻一些|调低|小声|小点|小一点|小声点|小声一点|调低一点)(吧|吗)?$/.test(t)){
-    vol.value=Math.max(0,+vol.value-6);volume();reply='网页音量已调到 '+vol.value+'%。';silent=true
+    vol.value=Math.max(0,+vol.value-6);volume();reply='网页音量已调到 '+vol.value+'%。'
    }else if(/^(请|帮我)?(换|换首|换一首|换个|选曲|下一首)(音乐|曲子|歌|吧)?$/.test(t)){songs();return}
-   else if(/网页没声|音乐没声|设备没声|听不到音乐/.test(t)){reply='可以看看网页音量和设备的音频输出。';silent=true}
+   else if(/网页没声|音乐没声|设备没声|听不到音乐/.test(t)){reply='可以看看网页音量和设备的音频输出。'}
    else result=match(t,previous)
   }
   if(result){
    previous=result
    reply=result.text
-   if(result.src||result.urgent||/耳鸣|耳朵|失眠|安静|难受|害怕|睡|烦|累|焦虑|痛|太吵|太响/.test(t))silent=true
    if(/听完更响|听后加重|音乐刺耳|越听越响|听完更吵|撑不住|受不了/.test(t))home()
   }
   if(!reply){
-   silent=true
    reply='我还没听明白。可以换个说法，或点问号选一个问题。'
   }
   refreshTools();$('chatStop').hidden=mode!=='listen'
   bubble(reply,false,result?.src)
-  if(!silent&&mooEnabled&&+vol.value&&turn++%3===0&&performance.now()-lastMoo>25000){
-   lastMoo=performance.now()
-   answerSound(moving()?160:0)
-  }
+  if(!silent&&mooEnabled&&+vol.value)answerSound(moving()?160:0)
  }
  $('ask').onsubmit=e=>{
   e.preventDefault()
