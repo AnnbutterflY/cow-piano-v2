@@ -119,7 +119,15 @@ function endSwipe(e){
  if(!gesture||gesture.id!==e.pointerId)return
  const {el,x,y,area}=gesture,dx=e.clientX-x,dy=e.clientY-y
  gesture=null
- if(!swiping)return
+ if(!swiping){
+  // A touch that stops momentum scrolling can end without a click.
+  const tab=navigation.indexOf(e.target.closest('nav button'))
+  if(tab>=0&&e.type==='pointerup'&&e.pointerType==='touch'&&Math.hypot(dx,dy)<12){
+   consumeClick=performance.now()+380
+   visit(tab)
+  }
+  return
+ }
  const from=el.style.translate
  el.style.translate=''
  swiping=false
