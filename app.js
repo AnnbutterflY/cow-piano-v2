@@ -105,9 +105,9 @@ let song=read('classical-song',0),prefs=read('prefs',{soft:true,bed:false,speed:
 if(prefs.time===1)prefs.time=0
 let imported=null,activeMidi=false,originTime=0,rate=1,groupBus
 const full=()=>prefs.solo!==1
-let mode='',timer,end=0,ctx,bus,voices=new Set()
+let mode='',timer,end=0,ctx,bus,musicBus,voices=new Set()
 function audio(){
- if(!ctx){ctx=new AudioContext();bus=ctx.createGain();bus.connect(ctx.destination);volume()}
+ if(!ctx){ctx=new AudioContext();bus=ctx.createGain();bus.connect(ctx.destination);musicBus=ctx.createGain();musicBus.connect(bus);volume()}
  if(ctx.state==='suspended')ctx.resume()
 }
 function volume(){
@@ -195,7 +195,7 @@ function connectPlayer(){
  source=ctx.createMediaElementSource(player)
  analyser=ctx.createAnalyser();analyser.fftSize=256
  meterData=new Uint8Array(analyser.frequencyBinCount)
- source.connect(analyser).connect(bus)
+ source.connect(analyser).connect(musicBus)
 }
 function signal(){
  if(!analyser||player.paused)return 0
@@ -624,7 +624,14 @@ function loadMoo(i){
   return r.arrayBuffer()
  }).catch(()=>{mooData[i]=null;return null})
 }
+const mooLevel=.72
 let mooFile,mooVoice,mooRequest=0
+function lowerMusic(active,delay=0){
+ if(!musicBus)return
+ const now=ctx.currentTime
+ musicBus.gain.cancelScheduledValues(now)
+ musicBus.gain.setTargetAtTime(active?.55:1,now+delay,active?.04:.12)
+}
 function quietCow(){
  mooRequest++
  if(mooFile)mooFile.pause()
@@ -633,6 +640,7 @@ function quietCow(){
   gain.gain.setTargetAtTime(0,ctx.currentTime,.008)
   source.stop(ctx.currentTime+.04)
   mooVoice=null
+  lowerMusic(false)
  }
 }
 async function answerSound(delay){
@@ -643,7 +651,7 @@ async function answerSound(delay){
  try{
   if(local){
    mooFile=new Audio(path)
-   mooFile.volume=vol.value*.0025
+   mooFile.volume=vol.value/100*mooLevel
    mooFile.currentTime=0
    await mooFile.play()
    return
@@ -653,17 +661,19 @@ async function answerSound(delay){
   if(!bytes||id!==mooRequest)return
   mooBuffers[pick]??=ctx.decodeAudioData(bytes.slice(0))
   const buffer=await mooBuffers[pick]
-  if(id!==mooRequest||!modal.open||!$('conversation')||document.hidden||!+vol.value||performance.now()>at+800)return
+  if(id!==mooRequest||!modal.open||!$('conversation')||document.hidden||!+vol.value||performance.now()>at+1800)return
   const source=ctx.createBufferSource(),gain=ctx.createGain()
   source.buffer=buffer
-  gain.gain.value=.25
+  gain.gain.value=mooLevel
   source.connect(gain).connect(bus)
   mooVoice={source,gain}
   source.onended=()=>{
    source.disconnect();gain.disconnect()
-   if(mooVoice?.source===source)mooVoice=null
+   if(mooVoice?.source===source){mooVoice=null;lowerMusic(false)}
   }
-  source.start(ctx.currentTime+Math.max(0,at-performance.now())/1000)
+  const wait=Math.max(0,at-performance.now())/1000
+  source.start(ctx.currentTime+wait)
+  lowerMusic(true,Math.max(0,wait-.05))
  }catch{
   mooBuffers[pick]=null
   // Text remains available even when audio is blocked.
@@ -671,6 +681,7 @@ async function answerSound(delay){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)quietCow()})
 let mooEnabled=read('moo-enabled',true),mooDeck=[],lastCall=read('last-moo',-1)
+if(mooEnabled&&!local)mooPaths.forEach((_,i)=>loadMoo(i))
 function chooseCall(){
  if(!mooDeck.length){
   mooDeck=[0,1,2,3]
@@ -698,6 +709,7 @@ function chat(){
  show('和小牛聊聊','<section id="conversation"><button id="cowSound" type="button"></button><div id="messages" role="log" aria-live="polite"></div><div id="questions" hidden></div><form id="ask"><button id="browse" type="button" aria-label="选择问题" aria-expanded="false" aria-controls="questions">'+icon('help')+'</button><button id="chatStop" type="button" aria-label="暂停" onclick="quietCow();pause();this.hidden=true">'+icon('pause')+'</button><input type="text" id="msg" aria-label="告诉小牛" placeholder="想说些什么？如“慢一点”" autocomplete="off" required maxlength="150"><button aria-label="发送" type="submit">'+icon('send')+'</button></form></section>')
  $('chatStop').hidden=mode!=='listen'
  setCowSound(mooEnabled)
+ if(mooEnabled)answerSound(moving()?120:0)
  $('cowSound').onclick=()=>setCowSound(!mooEnabled)
  placeConversation()
  const messages=$('messages'),picker=$('questions'),input=$('msg'),browse=$('browse')
@@ -815,7 +827,7 @@ function midiStart(resume){
  if(!resume)m.offset=0
  rate=prefs.speed
  originTime=ctx.currentTime+.045-m.offset/rate
- groupBus=ctx.createDynamicsCompressor();groupBus.connect(bus)
+ groupBus=ctx.createDynamicsCompressor();groupBus.connect(musicBus)
  let cursor=0
  function schedule(){
   if(end&&Date.now()>=end){home();return}
